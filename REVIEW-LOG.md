@@ -2646,3 +2646,57 @@ regułami rozpórek, DPI cienia i widocznością popupu, testy, budżet +4 h →
 ergonomia); kod i testy w worktree przed commitem.
 
 **Werdykt:** przyjęte w całości; odbiór zadań 6–7 warunkowy do B7 i próby prelegenta.
+
+## Runda 34 — codex, 2026-11-05: kontrakt fazy 11 — wydanie na PyPI (D50–D52)
+
+**Przedmiot:** nowe D50 (usunięcie Qt, bez audio), D51 (dwa pakiety MIT: `manim-sceneview`
+i `manim-cue`), D52 (ChildView CE+GL) i sekcja PLAN „Faza 11” po próbie prelegenta ImGui
+2026-11-05 („wszystko ok”). Claude uruchomił `codex exec -s read-only`; kluczowe twierdzenia
+(`test_live_ce_player.py` importuje `Player`, cztery przykłady Qt, harness F6a przez
+`manimcue.slides`, osobne pętle `play`/`wait` manimgl, `click.prompt` w `init`) potwierdzone.
+
+**Ustalenia (22; 4 krytyczne) i rozstrzygnięcia — wszystkie przyjęte:**
+
+1. **[KRYTYCZNE] Lista 11a pomija `test_live_ce_player.py`** (Player, fixture'y
+   `test_persistent_live`). Przyjęto: plik w migracji, z dwoma CE + GL i pulą bez live.
+2. **[KRYTYCZNE] „Testy wyłącznie Qt” zawierają testy modeli i ImGui.** Przyjęto: klasyfikacja
+   per funkcja; testy modeli, `init` i klawiszy ImGui zostają.
+3–6. **[ISTOTNE] Brak odpowiedników ImGui** dla części checkpointów 5g, macierzy D33
+   z prawdziwym procesem, pikseli/przepustowości live i przebiegów stanu prezentera.
+   Przyjęto: lista zaległości z numerami linii w 11a; próg 80% liczony na odebranych
+   i wgranych klatkach; dwa testy prezentera jako testy backendu bez `qapp`.
+7. **[ISTOTNE] Cztery przykłady Qt.** Przyjęto: usunięte; kontrola obejmuje `examples/`, `scripts/`.
+8. **[ISTOTNE] „Zero trafień” koliduje z testami negatywnymi.** Przyjęto: zero importów
+   i zależności, literały dozwolone w asercjach negatywnych.
+9. **[ISTOTNE] CLI.** Przyjęto: usuwane tylko `--player`; błędny indeks slajdu/ekranu to błąd
+   z kodem ≠ 0; przebieg `--skip-all --exit-after-last-slide` przeniesiony.
+10. **[DROBNE] `init`.** Przyjęto: istniejący plik bez flag — błąd, bez promptu; `key_id` na
+    istniejącej tabeli.
+11. **[KRYTYCZNE] Harness F6a zależy od `manimcue`.** Przyjęto: natywne renderery i zwykłe `Scene`.
+12. **[ISTOTNE] Wybór silnika przy imporcie.** Przyjęto: leniwe fabryki `SceneView`/`ChildView`,
+    MRO przez `sys.modules`, test przy obu silnikach; `FrameSource` bez prezentacyjnego `media`.
+13. **[ISTOTNE] Workspace nie izoluje importów.** Przyjęto: testy pakietu w osobnych venv z wheela.
+14. **[ISTOTNE] Macierz zależności.** Przyjęto: `[gl]` z `manimgl>=1.7.2,<1.8`; dokładne piny
+    playera sprawdzane w `METADATA`.
+15–16. **[KRYTYCZNE/ISTOTNE] Bramka GL za wąska.** Przyjęto: bramka sprawdza cały adapter
+    (pętle `play`/`wait`, writer, zegar, brak plików), transfer kontekst/FBO → tekstura
+    gospodarza, sprzątanie i koszt; idzie równolegle z 11a.
+17. **[ISTOTNE] Zegar dziecka.** Przyjęto: kryterium `self.time`, updater `dt`, próbki brzegowe.
+18. **[ISTOTNE] RNG dziecka.** Przyjęto: osobny stan RNG dziecka.
+19. **[ISTOTNE] Cykl życia greenleta.** Przyjęto: jawne zamknięcie niezależne od GC, testy
+    wyjątków w `setup`/`construct`/`tear_down`, przerwania i usunięcia widoku.
+20. **[ISTOTNE] `host.wait()`, kamera dziecka, cache.** Przyjęto: test aktywnego dziecka
+    w `wait`, kamera z konfiguracji dziecka; cache gospodarza wyłączany od utworzenia
+    ChildView z ostrzeżeniem (D52 bez wariantu „hash kodu dziecka”).
+21. **[ISTOTNE] sdist i zasoby.** Przyjęto: wheel z rozpakowanego sdist, `hatchling>=1.26`,
+    kontrola `License-Expression`, smoke `convert`, polskich znaków i MicroTeX.
+22. **[ISTOTNE] Budżet i kolejność.** Przyjęto: etap 11-0 (nazwy, rozwiązywalność),
+    reestymacja 28 → 46 h, stop 92 h; README z ffmpeg, LaTeX i testowanym CPython 3.13.
+
+**Po rundzie (2026-11-06):** prelegent założył osobne repo `manim-sceneview` — D51 przechodzi
+na dwa repozytoria (klon `../manim-sceneview`, źródło `path` w rozwoju, usuwane przed wydaniem
+`manim-cue`). Nazwy wolne na PyPI i TestPyPI (JSON API 404, 2026-11-05/06).
+
+**Zmiany:** SPEC.md (D50–D52), PLAN.md (stan, faza 11), CLAUDE.md (priorytet).
+
+**Werdykt:** wykonalny etapami po poprawkach; 11a i bramka 11c-G mogą ruszyć.

@@ -986,6 +986,68 @@ Odrzucone: zapis do JSON decku (ginie przy renderze), edycja kodu sceny, mapowan
 lub nazwie pliku wideo (hash zmienia się z animacją), autouzupełnianie słów z decku (YAGNI).
 Bramki, testy i budżet w PLAN 10e.
 
+**D50. Usunięcie Qt — ImGui jedynym playerem PC, 2026-11-05 (zmienia D42, D44, D49).**
+Decyzja prelegenta po próbie ImGui 2026-11-05 (Demo 1–11, Info, gesty, live GL i CE, ←/V/R,
+edycja notatek z zapisem — „wszystko ok”): Qt usunięty całkowicie, **przed** odbiorem 10d.
+ImGui jest jedynym playerem desktopowym, `present` traci opcję `--player`. Usuwane:
+`slides/present/player.py`, `slides/qt_utils.py`, `slides/resources.py`,
+`slides/wizard/wizard.py` z komendą `wizard`, `clip_layers.py`, `composition.py`,
+`live_layers.py`, testy wyłącznie Qt i zależności `qtpy`, `pyside6`, `pytest-qt`.
+`init` zostaje, bez trybu interaktywnego. Klawisze w konfiguracji zostają kodami Qt::Key
+(zgodność `.manim-slides.toml` z upstreamem), przeliczanymi tabelą `player/keys.py` bez
+importu Qt; nieznana nazwa klawisza daje czytelny błąd walidacji zamiast `getattr(Qt, …)`.
+Audio (D44): prezentacje grają bez dźwięku, ostrzeżenie raz na materiał zostaje; audio
+w ImGui to osobna decyzja po wydaniu. Semantyka testowana dotąd przez Qt (D33, 5g, gesty D47,
+nakładka D49) musi mieć odpowiednik w testach ImGui **przed** usunięciem testu Qt; scenariusz
+bez odpowiednika jest przenoszony, nie skreślany. Usunięcie playera Qt i wizarda oddala fork
+od upstreamu manim-slides — akceptowane (D13 nadal obejmuje render, konfigurację i konwersję).
+Odrzucone: Qt jako opcjonalny extra (dwie ścieżki do utrzymania, prelegent ich nie potrzebuje).
+
+**D51. Dwa pakiety na PyPI przed 10b/10c, 2026-11-05 (zmienia kolejność F10 i taska finalnego).**
+Cel prelegenta: możliwie szybko postać publikowalna na PyPI jako dwa pakiety, oba na MIT
+(kod forka zachowuje własny plik licencji MIT upstreamu):
+- `manim-sceneview` (import `manimsceneview`) — scena jako obiekt Manima w CE i GL:
+  `SceneView` (F6a, render), `FrameSource`, `ChildView` (F6b, krokowanie, D52). **Nigdy nie
+  importuje `manimcue`.** Silniki jako extra: `[ce]` (manim ≥0.22,<0.23, pillow <13),
+  `[gl]` (manimgl z pinami `audioop-lts` i `setuptools<80.10.2`); baza: av, numpy, pillow,
+  greenlet. Silnik wykrywany z klasy sceny gospodarza bez importu nieużywanego silnika.
+- `manim-cue` (import `manimcue`) — prezentacja: fork manim-slides, player ImGui, warstwy,
+  live, notatki. Zależy od `manim-sceneview[ce,gl]` tej samej minor; oba silniki obowiązkowe
+  jak dotąd.
+
+**Dwa repozytoria (prelegent założył `SirJamesClarkMaxwell/manim-sceneview` 2026-11-06,
+zmienia pierwotny zapis „jedno repo, workspace uv”):** `manim-sceneview` w osobnym repo,
+lokalny klon obok, `../manim-sceneview`; kod przeniesiony kopią z odnośnikiem do commitu
+źródłowego, bez przepisywania historii. W rozwoju `manim-cue` bierze go przez
+`[tool.uv.sources] manim-sceneview = { path = "../manim-sceneview", editable = true }`;
+przed wydaniem `manim-cue` źródło usunięte, zależność z PyPI. Kolejność wydania: najpierw
+`manim-sceneview`, potem `manim-cue`.
+Wersje 0.1.0, status Alpha, Python ≥3.13, klasyfikatory zgodne z jedynym testowanym systemem
+(Windows 11). Publikacja: najpierw TestPyPI; PyPI dopiero po jawnej zgodzie prelegenta
+(wysłanie jest nieodwracalne). Odbiór 10d (zadanie 8) i bramka B7 nie blokują 0.1.0.
+Po wydaniu: 10b, 10c, F7b, F8; podział zostaje zrobiony tutaj, serwer prezentacji nadal jest
+taskiem finalnym. Odrzucone: jeden pakiet z extrami (prelegent chce dwóch), 0.1 bez ChildView
+(decyzja prelegenta).
+
+**D52. ChildView — scena-dziecko krokowana w gospodarzu, CE i GL, 2026-11-05 (domyka F6b).**
+API: `ChildView(host, child_class, *, height=4.0)`; gospodarz i dziecko tego samego silnika.
+Dziecko to zwykła `Scene` — jedyny dodatek to opcjonalny odczyt `self.host`. Mechanizm z PoC
+F6b (greenlet, jeden wątek, przyjęty 2026-10-23): `play()`/`wait()` dziecka krokują animacje
+bez renderu i oddają sterowanie po każdej próbce; gospodarz wznawia dziecko raz na swoją
+klatkę, krok 1/fps gospodarza. Dziecko może czekać na stan gospodarza (`wait_until`).
+Treść w CE: kamera Cairo dziecka w rozdzielczości ramki, przezroczyste tło, jeden
+`ImageMobject` o stałej tożsamości (PoC). Treść w GL: sposób rysowania rozstrzyga bramka 11c-G
+(render poza ekranem do tekstury albo rysowanie mobjectów dziecka z transformacją ramki),
+przy tych samych wymaganiach co CE: ramka animowalna, przezroczyste tło, piksele zgodne
+z czasem dziecka. Stan RNG gospodarza zachowany przy każdym kroku. Dziecko konstruowane bez
+writera i plików filmu. Wyjątek w dziecku przerywa render gospodarza z tracebackiem dziecka.
+Koniec `construct()` dziecka zostawia stan końcowy. Cache CE: zmiana kodu dziecka unieważnia
+cache gospodarza; jeśli tego nie da się zagwarantować, ChildView wyłącza cache gospodarza
+z ostrzeżeniem. Ograniczenia, dokumentowane w README: kod dziecka między `play()` blokuje
+gospodarza (współbieżność kooperacyjna); bez ruchomej kamery dziecka (CE `MovingCameraScene`,
+`ThreeDScene`, ruch ramki kamery GL dziecka), dźwięku i sekcji; zagnieżdżony ChildView
+w dziecku poza zakresem 0.1.
+
 ---
 
 ## Zakres, którego nie wolno rozszerzyć bez decyzji

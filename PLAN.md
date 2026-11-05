@@ -1,5 +1,10 @@
 # manim-cue — plan rozwoju
 
+**Stan (2026-11-05): cel — wydanie na PyPI jako dwa pakiety (faza 11, D50–D52).** Próba
+prelegenta ImGui 2026-11-05 „wszystko ok”; Qt usuwany (D50). Kolejność: 11a → 11b → 11c → 11d;
+pomiary 10a/11, 10d/8 i bramka B7 równolegle, bez blokowania 0.1.0. Po wydaniu: 10b, 10c,
+F7b, F8; serwer prezentacji — task finalny.
+
 Stan (2026-10-23): **fazy 0–3 i 7.0 zamknięte; F5d-f oraz F7a mają wdrożenie
 i zaliczone kryteria automatyczne, F5g także. F4–F6a, F5d-f, F5g i F7a czekają na próbę
 człowieka; faza 8 dopiero po próbie w oknie na komputerze prelegenta.**
@@ -2216,8 +2221,222 @@ Odbiór 10b: named suite w Edge msedge headless, demo i dwa prawdziwe okna; pró
 każdy strumień, drop ≤10% każdy, ta sama metodologia okien co PC. Budżet wstępny 20 h,
 stop 40 h, do ponownej estymacji po 10a; brak implementacji 10b w tej sesji.
 10c: live WebSocket i serwer prezentacji wymagają osobnego kontraktu po 10b, poza 10a/10b.
-Poza zakresem: usunięcie Qt, wizard bez Qt, publiczny seek/frame-lock/live sync,
+Poza zakresem: usunięcie Qt (od 2026-11-05 faza 11a, D50), wizard bez Qt, publiczny seek/frame-lock/live sync,
 hwaccel, adaptacyjne skalowanie, audio PC inne niż D44, eksport warstw i hosting/logowanie.
+
+---
+
+## Faza 11 — wydanie na PyPI: dwa pakiety (D50–D52, kontrakt)
+
+**Stan 2026-11-05:** kontrakt przed rundą 34. Próba prelegenta w playerze ImGui 2026-11-05
+według listy kontrolnej (Demo 1–11: Info w trzech kolumnach, zegar, A−/A+, miniatury; live GL
+z fokusem, Esc i granicami cue; gesty 3D; podgląd klipu w Info; pauza; SceneView; jedno `→`
+dla trzech warstw; ←/V/R z checkpointami GL i CE; przezroczyste tło i obwódka; edycja notatek
+z polskimi znakami, skrótami, podpowiedziami, trybem blokowym i zapisem): **„wszystko ok”**.
+Zalicza to próby człowieka 10a (kryterium 8) i 10e oraz kryteriów F4–F6a, F5d-f, F5g i F7a
+w zakresie playera ImGui; ich próby na Qt odpadają z D50. Otwarte, nieblokujące 0.1.0:
+pomiary 10a/11 i 10d/8 (Claude, odblokowany ekran) oraz bramka B7.
+
+**Kolejność (po rundzie 34):** 11-0 → 11a ∥ bramka 11c-G → 11b → 11c → 11d. Bramka GL
+idzie równolegle z 11a (inne pliki), bo jej wynik może zmienić zakres wydania. Wykonawca:
+**codex**, etapami; po każdym przegląd Claude, testy i commit Claude. Bez commitów i bez zmian
+`.venv` po stronie wykonawcy. Ponowna estymacja po tabeli migracji 11a i po bramce 11c-G;
+czas prób Claude w oknie liczony osobno.
+
+### 11-0 — nazwy i rozwiązywalność zależności (przed 11a)
+
+1. Nazwy `manim-cue` i `manim-sceneview` wolne na PyPI i TestPyPI (JSON API 404; PyPI
+   sprawdzone przez Claude 2026-11-05) — powtórzyć tuż przed wysyłką.
+2. Macierz zależności z D51 rozwiązuje się w czystym środowisku (`uv pip compile`) osobno dla:
+   `manim-sceneview`, `[ce]`, `[gl]`, `[ce,gl]` oraz `manim-cue`; wynik w raporcie.
+
+**Budżet:** 1 h.
+
+### 11a — usunięcie Qt (D50)
+
+**Usuwane pliki:** `src/manimcue/{clip_layers,composition,live_layers}.py`,
+`src/manimcue/slides/{qt_utils,resources}.py`, `src/manimcue/slides/present/player.py`,
+`src/manimcue/slides/wizard/wizard.py`, przykłady Qt `examples/{live_receiver,measure_live,
+measure_clips,measure_player}.py` (README bez nich; pomiar playera ma ścieżkę ImGui z 10a).
+**Testy klasyfikowane per funkcja, nie per plik (runda 34, 2):** test modelu albo logiki bez
+GUI zostaje (np. `test_clip_layers.py:72–176` format/walidacja/interpolacja,
+`test_persistent_live.py:53,82` model sesji, `tests/slides/test_wizard.py:81,95,112` `init`,
+`test_player_keys.py:24,45,78` klawisze ImGui — usunąć tylko zależność od prawdziwego Qt);
+test przebiegu przez player Qt jest przenoszony na ImGui albo — gdy ma dokładny odpowiednik —
+usuwany z wpisem w tabeli. Dotyczy także `tests/test_live_ce_player.py` (importuje `Player`
+i fixture'y `test_persistent_live`).
+**Zmieniane:** `slides/present/__init__.py`, `slides/__main__.py` (bez `wizard`),
+`slides/wizard/__init__.py`, `slides/config.py` (`key_id` na istniejącej tabeli
+`player/keys.py`), `slides/checkhealth.py` (bez Qt), części Qt testów mieszanych
+(`tests/test_{frame_buffer,imgui_input,layers,live_ce,live_checkpoint,live_session}.py`,
+`tests/slides/test_present.py`) i `tests/conftest.py`, `pyproject.toml`, `uv.lock`, README,
+`docs/api.md`, `scripts/`.
+**CLI:** usuwana jest wyłącznie opcja `--player`; pozostała macierz opcji 10a zostaje.
+Niepoprawny indeks slajdu lub ekranu kończy CLI czytelnym błędem i kodem ≠ 0 (zachowanie
+ImGui, `tests/test_imgui_cli.py:81,95`; Qt tylko ostrzegał). `init` przy istniejącym pliku bez
+`--force`/`--merge`: czytelny błąd i kod ≠ 0, bez `click.prompt`.
+
+**Zaległości do przeniesienia na ścieżkę ImGui (runda 34, 3–6; parametryzacja CE/GL, gdzie
+dotyczy; pokrycie częściowe oznaczone w tabeli jako częściowe):**
+- checkpointy 5g (`test_live_checkpoint.py`): rezerwacja klawiatury i widoku w pauzie/replay
+  (`:124`); 20 szybkich przejść z zachowaniem sesji i obrazu (`:161`); READY bez `enter_cue`
+  bez fałszywego oczekiwania (`:177`); wielokrotne previous, nowa gałąź, replay w reverse,
+  slajd bez cue (`:197`); cztery degradacje z zachowaniem obrazu i żywotności (`:242`);
+  zamknięcie w trakcie restore ze zwolnieniem SHM i socketu (`:276`); pierwsze klatki bazy
+  i klipu za barierą restore (`:290`); callback po reverse bez ponownego cue (`:325`);
+  30 restore z pomiarem obsługi GUI (`:814`);
+- D33 z prawdziwym procesem (`test_persistent_live.py`): remapowanie warstw z zachowaniem PID,
+  obrazu i fokusu (`:138`); `missing_id`/`stopping`/`error`/`gap` (`:173`); dziewięć przyczyn
+  nawigacji (`:205`); cue przy pierwszym faktycznym starcie (`:262`); dziesięć wspólnych
+  startów baza/klip/live (`:280`); izolacja prezentacji (`:334`); przebieg CE
+  (`test_live_ce_player.py:30`), dwa CE + GL (`:79`), pula dla slajdu startowego bez live (`:149`);
+- live i gesty (`test_live_layers.py`): zmiana pikseli po obrocie i dokładny reset (`:329`);
+  ≥80% z 60 fps — próg liczony na **odebranych i wgranych** klatkach (`:356`); kamera po końcu
+  sekwencji bez uszkodzenia bariery (`:381`);
+- stan prezentera (`test_presenter_state.py`): piksele miniatury i pierwszej klatki w wąskim
+  panelu z resetem kamery (`:145`) i trzy identyczne zakończenia cue (`:187`) — zostają jako
+  testy backendu bez `qapp`; przezroczysty margines po rzeczywistym dekodowaniu i rysowaniu
+  (`:278`) — na dekoder i renderer ImGui;
+- `present --skip-all --exit-after-last-slide` jako rzeczywisty przebieg
+  (`tests/slides/test_present.py:27`).
+
+**Kryteria:**
+1. `reports/REPORT-11a.md`: tabela funkcja testu → los (zostaje / przeniesiony do … /
+   usunięty, bo odpowiednik …) dla każdego testu dotykającego Qt; wszystkie zaległości powyżej
+   wykonane.
+2. Zero importów Qt i zależności Qt w `src`, `tests`, `examples`, `scripts`, `pyproject.toml`,
+   `uv.lock`; literały `qtpy`/`PySide6` dozwolone wyłącznie w asercjach testów negatywnych.
+3. Świeży venv bez PySide6; test w podprocesie: `import manimcue.slides.present` i start
+   `present` nie ładują Qt; `manim-cue present Demo` otwiera player ImGui (próba w oknie — Claude).
+4. `manim-cue --help` bez `wizard`; `init` jak wyżej (nowy plik, istniejący bez flag, `--force`,
+   `--merge`).
+5. Nieznana nazwa klawisza w konfiguracji daje błąd walidacji z tą nazwą; test wszystkich
+   domyślnych mapowań zostaje.
+6. Pełne `pytest -m ""` zielone; pominięcia tylko środowiskowe, z powodem.
+
+**Budżet (runda 34):** 12 h, stop 24 h; ponowna estymacja po tabeli.
+
+### 11b — wydzielenie `manim-sceneview` (D51)
+
+**Układ (D51, dwa repozytoria):** repo `SirJamesClarkMaxwell/manim-sceneview`, klon
+`../manim-sceneview`: `pyproject.toml`, `README.md` (EN), `LICENSE` (MIT),
+`src/manimsceneview/{__init__,scene_view,frame_source,engine,media}.py`, `tests/`, własny
+`uv.lock`. Kopia kodu z odnośnikiem do commitu źródłowego `manim-cue` w opisie commitu.
+`manim-cue` zależy od `manim-sceneview[ce,gl]>=0.1,<0.2`; w rozwoju
+`[tool.uv.sources] manim-sceneview = { path = "../manim-sceneview", editable = true }`
+(README `manim-cue`: klon obok jako warunek `uv sync`); przed wydaniem `manim-cue` źródło
+usunięte. Z `manim-cue` znikają `src/manimcue/{scene_view,frame_source}.py` i ich testy. Przeniesione: `scene_view.py`, `frame_source.py`,
+`video_info` z `media.py`; `FrameSource` przestaje importować prezentacyjne `media`
+(`frame_source.py:13` → `media.py:13` ciągnie modele slajdów); `manimcue.media` importuje
+`video_info` z `manimsceneview`. `slide_file` zostaje w `manim-cue`; przykład biblioteki
+przyjmuje zwykły plik wideo.
+**Publiczne API (runda 34, 12):** `manimsceneview` eksportuje `SceneView`, `ChildView`,
+`FrameSource`. `SceneView(scene, path, …)` i `ChildView(host, child_class, …)` to leniwe
+fabryki: silnik wykrywany z MRO klasy sceny przez tożsamość klas `Scene` z `sys.modules`
+(także gdy oba silniki są zaimportowane), import modułu silnikowego dopiero w fabryce.
+Zastępuje wybór przy imporcie (`scene_view.py:25,105`) i `manimcue.slides.slide.MANIM`.
+Bez shimu `manimcue.scene_view` — pakiet niepublikowany; `examples/` i README na nowy import.
+
+**Kryteria:**
+1. Harness F6a przepisany na natywne renderery (`manim render`, `manimgl`) i zwykłe `Scene`
+   — bez `manimcue.slides` i `Slide` (`tests/test_scene_view.py:85,108`,
+   `tests/scenes/scene_view_{ce,gl}.py`); fixture'y scen przeniesione do pakietu; integracja
+   z Demo zostaje w testach `manim-cue`.
+2. Test w podprocesie: `import manimsceneview` nie ładuje `manimcue`, `imgui_bundle`,
+   `manim` ani `manimlib`; SceneView w scenie CE nie ładuje `manimlib` i odwrotnie; wykrycie
+   poprawne przy obu silnikach zaimportowanych.
+3. Testy pakietu w **osobnych venv poza oboma repo** (instalacja z wheela, bez `PYTHONPATH`):
+   baza (import i błąd z podpowiedzią extra przy braku silnika), `[ce]`, `[gl]`.
+   `METADATA` `manim-cue` zawiera wersyjną zależność `manim-sceneview`, bez ścieżki lokalnej.
+4. Pełne `pytest -m ""` w korzeniu zielone; Demo renderuje się w CE bez zmiany obrazu
+   slajdu 6.
+
+**Budżet (runda 34):** 7 h, stop 14 h.
+
+### 11c — `ChildView` (D52)
+
+**Bramka 11c-G (GL, równolegle z 11a):** PoC w `experiments/f11c_gl_child/` na scenie
+z PoC F6b przepisanej na manimgl 1.7.2. Sprawdza **cały adapter**, nie tylko rysowanie:
+krokowanie zwykłej sceny GL przez podklasę z istniejącym API (manimgl ma własne pętle `play`
+i `wait`, które wołają `update_frame`/`emit_frame` — `manimlib/scene/scene.py:235,257,571,590`;
+konstruktor zawsze tworzy kamerę i writer), dwa `play`, `wait`, `wait_until`, zegar dziecka,
+brak plików i zagnieżdżonego renderu dziecka przy renderującym gospodarzu. Rysowanie: obie
+drogi z D52; zapisać transfer między kontekstem/FBO kamery dziecka (`camera.py:72,81,225`)
+a teksturą gospodarza (wzór: `shader_wrapper` SceneView GL), przywrócenie FBO/kontekstu
+gospodarza, sprzątanie zasobów i koszt klatki, także dla drogi GPU→CPU→GPU. Raport
+w `reports/REPORT-11c.md`. Negatywny wynik — stop i decyzja prelegenta (ChildView w 0.1 tylko
+CE albo przesunięcie wydania), bez łatania Manima.
+
+**Pliki:** `../manim-sceneview/src/manimsceneview/child_view.py` (+ adaptery CE/GL,
+jeśli rozmiar tego wymaga), testy w `../manim-sceneview/tests/`, README pakietu.
+
+**Kryteria (każde osobno dla CE i GL):**
+1. Dziecko z dwoma `play()` i `wait()` krokowane bez plików filmu; liczba kroków =
+   fps gospodarza × czas dziecka (±1).
+2. Przy równoległej animacji gospodarza piksele klatek wyjścia zgodne z pozycją obiektu dziecka
+   w danej chwili.
+3. Ramka animowana przez gospodarza (przesunięcie, skala) przenosi treść; pod pustą częścią
+   ramki widać tło gospodarza.
+4. `wait_until` dziecka na stanie gospodarza kończy się w klatce przejścia (±1).
+5. Zegar dziecka (runda 34, 17): `self.time` dziecka rośnie krokami gospodarza (CE
+   `renderer.time`, GL `Scene.time` — PoC liczył tylko własny licznik); updater z `dt`, dwie
+   kolejne animacje, czas trwania niebędący wielokrotnością klatki; zdefiniowana próbka
+   początkowa i końcowa; brak podwójnego kroku przy tym samym czasie gospodarza.
+6. RNG (runda 34, 18): losowania gospodarza identyczne z ChildView i bez niego; dziecko ma
+   własny zapisywany i odtwarzany stan `random` i `numpy.random` — jego losowania powtarzalne
+   niezależnie od losowań gospodarza między klatkami.
+7. Cykl życia (runda 34, 19): właściciel greenleta to ChildView; zamknięcie jawne, niezależne
+   od GC — przy usunięciu widoku z gospodarza i na końcu renderu gospodarza, przez istniejące
+   API (wybór punktu zaczepienia CE i GL w bramce). Testy: wyjątek w `setup`, `construct`,
+   `tear_down` dziecka przerywa render gospodarza z tracebackiem dziecka; przerwanie gospodarza
+   w trakcie `wait_until` dziecka; usunięcie widoku; brak wiszącego greenleta i osieroconej treści.
+8. `host.wait()` **w trakcie** pracy dziecka: dziecko postępuje (CE zamraża statyczny `Wait`,
+   `manim/scene/scene.py:1349`); po końcu dziecka widoczny stan końcowy.
+9. Kamera dziecka: kadr i tło z konfiguracji dziecka, nie nowa domyślna `Camera` (PoC
+   `stepped.py:128`); przezroczystość poza treścią.
+10. CE cache: od utworzenia ChildView cache gospodarza wyłączony z jednym ostrzeżeniem; test
+    dwukrotnego renderu (cache hit przeskakuje animację, `cairo_renderer.py:93,104`).
+11. Pomiar: 720p30, 5 s, dziecko z ~20 mobjectami — czas gospodarza z dzieckiem i samego dziecka
+    (PoC CE: 4,4 s / 2,0 s); raport bez progu.
+12. README pakietu: przykład CE i GL, ograniczenia z D52.
+
+**Budżet (runda 34):** 20 h (bramka 4, CE 5, GL 5, testy 5, dokumentacja 1), stop 40 h;
+ponowna estymacja po bramce.
+
+### 11d — pakowanie i wydanie (D51)
+
+1. Metadane obu pakietów: `license = "MIT"` (PEP 639, `hatchling>=1.26`) i `license-files`
+   (w `manim-cue` także `src/manimcue/slides/LICENSE.md`); w `METADATA` obu artefaktów
+   `License-Expression: MIT` i pliki licencji. README po angielsku z wymaganiami: ffmpeg
+   (GL, `scripts/setup.ps1:11`), LaTeX dla przykładów z `Tex`, testowane CPython 3.13
+   i Windows 11. Klasyfikatory: Alpha, Python 3.13, Windows. `requires-python = ">=3.13"`
+   (bez górnej granicy; wyższe wersje nietestowane — napisane w README). `project.urls`.
+   Posiadacza praw w `LICENSE` i `authors` podaje prelegent przed budową.
+2. Zależności z D51 w `METADATA` (nie tylko w locku): `[gl]` z `manimgl>=1.7.2,<1.8`;
+   `manim-cue` z dokładnymi `imgui-bundle==1.93.0` i `PyOpenGL==3.1.10`.
+3. sdist z jawną listą `include` (źródła, README, LICENSE, pyproject) — bez `reports/`,
+   `experiments/`, `videos/`, `media/`, `slides/`, `.tmp/`; lista plików sdist i wheel
+   w raporcie. Wheel budowany **także z rozpakowanego sdist poza repo, bez `tool.uv.sources`**.
+   Własne zasoby (`importlib.resources`: szablony `convert`, `slides/convert.py:619,627`)
+   odróżnione od zasobów zależności (font HelloImGui `player/desktop.py:516`, MicroTeX
+   z `imgui_bundle`, `player/notes_math.py:129`).
+4. `uv build --all-packages`; `uvx twine check dist/*` bez ostrzeżeń.
+5. Instalacja z wheeli w świeżych venv poza repo, z wymuszonymi wersjami obu pakietów
+   i jawnym źródłem: (a) `manim-sceneview[ce]` — scena CE z SceneView i ChildView;
+   (b) `manim-sceneview[gl]` — to samo w GL; (c) `manim-cue` — `manim-cue --help`, `render`
+   Demo w CE i GL, `convert` do HTML, notatki z polskimi znakami i wzorem MicroTeX,
+   `present` w oknie (Claude).
+6. TestPyPI: wysłanie obu, instalacja z TestPyPI (PyPI jako dodatkowy indeks dla zależności),
+   smoke 5a–c.
+7. PyPI: **tylko po jawnej zgodzie prelegenta**, z jego tokenem (poza repo). Potem tag `v0.1.0`.
+
+**Budżet (runda 34):** 6 h, stop 12 h.
+
+**Faza 11 razem (runda 34): 46 h (11-0 1, 11a 12, 11b 7, 11c 20, 11d 6), stop 92 h**;
+próby Claude w oknie poza budżetem wykonawcy.
+
+**Poza zakresem 11:** CI i trusted publishing (gdy wydań będzie więcej), Linux/macOS (bez testów),
+Python <3.13, hostowana dokumentacja, audio ImGui, web (10b/10c), F7b, F8.
 
 ---
 
