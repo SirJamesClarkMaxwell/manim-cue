@@ -2252,6 +2252,8 @@ czas prób Claude w oknie liczony osobno.
 
 **Budżet:** 1 h.
 
+**Wynik 11-0 (2026-11-06, Claude):** nazwy wolne na PyPI i TestPyPI (404); `uv pip compile --python 3.13` rozwiązuje bazę, `[ce]`, `[gl]`, `[ce,gl]` i `manim-cue` (manim 0.22.1, manimgl 1.7.2, pillow 12.3.0, setuptools 80.10.1, greenlet 3.5.6). Zaliczone.
+
 ### 11a — usunięcie Qt (D50)
 
 **Usuwane pliki:** `src/manimcue/{clip_layers,composition,live_layers}.py`,
