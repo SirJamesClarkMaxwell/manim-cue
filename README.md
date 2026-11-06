@@ -9,16 +9,30 @@ by Jérome Eertmans, which inspired the project and provided its initial code (s
 or manimgl, then present them with notes, an animated next-slide preview and interactive
 live panels.
 
-## Install and try
+## Install
+
+```bash
+pip install manim-cue        # or: uv tool install manim-cue
+manim-cue --help
+```
+
+Requirements:
+
+- Python ≥ 3.13 and an OpenGL 3.3 driver for the player and manimgl live panels; CE Cairo
+  live panels do not need OpenGL.
+- ffmpeg on PATH for manimgl rendering (`render --GL`).
+- A LaTeX installation for scenes that use `Tex` or `MathTex`.
+- On Linux, Manim CE also needs the Cairo/Pango development packages
+  (e.g. `sudo apt install build-essential pkg-config libcairo2-dev libpango1.0-dev`).
+
+Tested with CPython 3.13 on Windows 11. Other systems and newer Python versions are untested.
+
+## Try from the repository
 
 From the cloned repository, run `powershell -ExecutionPolicy Bypass -File scripts/setup.ps1`
-on Windows, or `bash scripts/setup.sh` on Linux/macOS. The scripts install uv if missing,
-run `uv sync` and render Orbit followed by Demo. Initial installation needs internet access.
-They warn if ffmpeg is missing from PATH (needed for manimgl `render --GL`).
-
-Requirements: Python ≥ 3.13 (uv downloads it if needed) and an OpenGL 3.3 driver for manimgl live
-panels; CE Cairo live panels do not need OpenGL. On Linux, Manim CE also needs the Cairo/Pango development packages
-(e.g. `sudo apt install build-essential pkg-config libcairo2-dev libpango1.0-dev`).
+on Windows, or `bash scripts/setup.sh` on Linux/macOS. The scripts install uv if missing
+(uv downloads Python 3.13 if needed), run `uv sync` and render Orbit followed by Demo.
+Initial installation needs internet access. They warn if ffmpeg is missing from PATH.
 
 Manual setup, with [uv](https://docs.astral.sh/uv/) already installed. Until both packages are
 on PyPI, `uv sync` needs a clone of
@@ -206,13 +220,13 @@ class MyDeck(Slide):
         self.wait(2)
 ```
 
-[`examples/demo.py`](examples/demo.py) is the complete working deck. `LiveLayer` also supports
+[`examples/demo.py`](https://github.com/SirJamesClarkMaxwell/manim-cue/blob/main/examples/demo.py) is the complete working deck. `LiveLayer` also supports
 `keyframes` and the discriminator `kind="live"`; `ClipLayer` has `rect`, `loop`, `playback_rate`, `thumbnail`, `end_thumbnail`, `keyframes` and `kind="clip"`.
 `Keyframe(t=..., rect=...)` interpolates a layer rectangle in active slide time. `slide_file(json, index)`
 resolves another rendered deck's base clip (zero-based index).
 `SceneView(self, file, height=4, loop=True)` embeds a clip as an animatable Manim mobject;
 import it from `manimsceneview`, the [manim-sceneview](https://github.com/SirJamesClarkMaxwell/manim-sceneview)
-package installed with manim-cue. See the [complete author API](docs/api.md) for all fields,
+package installed with manim-cue. See the [complete author API](https://github.com/SirJamesClarkMaxwell/manim-cue/blob/main/docs/api.md) for all fields,
 defaults, validation and examples.
 
 ## Author a live scene
@@ -297,11 +311,11 @@ The next-slide preview freezes layer geometry at `rect_at(0)` and allows indepen
 Layered decks cannot be exported through the upstream file converters.
 
 The fork retains the MIT license, © Jérome Eertmans, in
-[src/manimcue/slides/LICENSE.md](src/manimcue/slides/LICENSE.md). Compared with upstream,
+[src/manimcue/slides/LICENSE.md](https://github.com/SirJamesClarkMaxwell/manim-cue/blob/main/src/manimcue/slides/LICENSE.md). Compared with upstream,
 imports use `manimcue.slides`, the CLI is `manim-cue`, IPython magic and the Sphinx directive
 are removed, and PyPI version checks are disabled. `.manim-slides.toml` and the upstream logger
-name remain compatible. Architectural decisions are in [SPEC.md](SPEC.md), implementation
-contracts in [PLAN.md](PLAN.md), and reviews in [REVIEW-LOG.md](REVIEW-LOG.md) (all in Polish).
+name remain compatible. Architectural decisions are in [SPEC.md](https://github.com/SirJamesClarkMaxwell/manim-cue/blob/main/SPEC.md), implementation
+contracts in [PLAN.md](https://github.com/SirJamesClarkMaxwell/manim-cue/blob/main/PLAN.md), and reviews in [REVIEW-LOG.md](https://github.com/SirJamesClarkMaxwell/manim-cue/blob/main/REVIEW-LOG.md) (all in Polish).
 
 
 ## ImGui desktop player
@@ -343,12 +357,12 @@ prefetch. The 0.5-second p95 target remains subject to windowed acceptance.
 
 manim-cue is created and maintained by
 [SirJamesClarkMaxwell](https://github.com/SirJamesClarkMaxwell), who conceived the project.
-It is released under the [MIT License](LICENSE).
+It is released under the [MIT License](https://github.com/SirJamesClarkMaxwell/manim-cue/blob/main/LICENSE).
 
 - **[manim-slides](https://github.com/jeertmans/manim-slides)** by Jérome Eertmans is the
   inspiration for manim-cue and the base of its initial code. The forked part,
   `src/manimcue/slides/`, keeps its original MIT license, © 2022-2024 Jérome Eertmans
-  ([LICENSE.md](src/manimcue/slides/LICENSE.md)).
+  ([LICENSE.md](https://github.com/SirJamesClarkMaxwell/manim-cue/blob/main/src/manimcue/slides/LICENSE.md)).
 - **[Manim Community](https://github.com/ManimCommunity/manim)** and
   **[manimgl](https://github.com/3b1b/manim)** by Grant Sanderson (3Blue1Brown) are the
   animation engines that render slides and live panels.

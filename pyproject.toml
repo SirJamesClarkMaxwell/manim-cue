@@ -12,6 +12,18 @@ authors = [{ name = "SirJamesClarkMaxwell" }]
 license = "MIT"
 license-files = ["LICENSE", "src/manimcue/slides/LICENSE.md"]
 requires-python = ">=3.13"
+keywords = ["manim", "manimgl", "slides", "presentation", "animation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics :: Presentation",
+    "Topic :: Multimedia :: Video",
+]
 dependencies = [
     # SceneView i ChildView (D51): osobny pakiet, w rozwoju klon obok (tool.uv.sources).
     "manim-sceneview[ce,gl]>=0.1,<0.2",
@@ -90,6 +102,10 @@ filterwarnings = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/manimcue"]
+
+[tool.hatch.build.targets.sdist]
+# Jawna lista: bez reports/, experiments/, videos/, media/, slides/, .tmp/ (11d).
+include = ["/src/manimcue", "/README.md", "/LICENSE", "/pyproject.toml"]
 
 [tool.uv.sources]
 # Rozwój: klon github.com/SirJamesClarkMaxwell/manim-sceneview obok tego repo.
