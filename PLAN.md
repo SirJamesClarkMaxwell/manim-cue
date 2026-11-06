@@ -2369,6 +2369,15 @@ gospodarza, sprzątanie zasobów i koszt klatki, także dla drogi GPU→CPU→GP
 w `reports/REPORT-11c.md`. Negatywny wynik — stop i decyzja prelegenta (ChildView w 0.1 tylko
 CE albo przesunięcie wydania), bez łatania Manima.
 
+**Wynik bramki 11c-G (2026-11-06, codex + uruchomienie Claude):** PASS — kryteria 1–11 w GL,
+błąd położenia <1 px; droga **gpu** (tekstura FBO kamery dziecka w tym samym kontekście,
+1,17 ms/klatkę, p95 1,72) wybrana; cpu 4,47 ms, kopie wektorowe 8,27 ms odrzucone.
+Szczegóły `reports/REPORT-11c.md`. **Rozstrzygnięcie API (Claude):** gospodarz pozostaje
+zwykłą `Scene` bez klasy bazowej — PoC wymagał `ChildHost`; w 11c ChildView przy
+utworzeniu rejestruje się na instancji gospodarza i owija na niej `tear_down` i `remove`
+(wywołując oryginalne metody, także nadpisane w podklasie gospodarza), CE i GL tak samo.
+Bez parametru `route` w publicznym API.
+
 **Pliki:** `../manim-sceneview/src/manimsceneview/child_view.py` (+ adaptery CE/GL,
 jeśli rozmiar tego wymaga), testy w `../manim-sceneview/tests/`, README pakietu.
 
