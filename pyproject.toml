@@ -1,12 +1,16 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [project]
 name = "manim-cue"
 version = "0.1.0"
-description = "Żywa scena Manima wyzwalana z zewnątrz: jedno miejsce, które steruje animacją i ją wyzwala"
+description = "Manim slide presentations with live scenes and layered video, based on manim-slides"
 readme = "README.md"
+authors = [{ name = "SirJamesClarkMaxwell" }]
+# PEP 639; kod forka manim-slides zachowuje własną licencję MIT (© Jérome Eertmans).
+license = "MIT"
+license-files = ["LICENSE", "src/manimcue/slides/LICENSE.md"]
 requires-python = ">=3.13"
 dependencies = [
     "manimgl>=1.7.2",
@@ -52,6 +56,12 @@ dependencies = [
     # Upstream wyklucza 6.8.1.1 (zepsuty wheel); jedno wiązanie Qt zamiast wyboru w extrach.
     "pyside6>=6.6.1,!=6.8.1.1",
 ]
+
+[project.urls]
+Homepage = "https://github.com/SirJamesClarkMaxwell/manim-cue"
+Repository = "https://github.com/SirJamesClarkMaxwell/manim-cue"
+Issues = "https://github.com/SirJamesClarkMaxwell/manim-cue/issues"
+"Based on manim-slides" = "https://github.com/jeertmans/manim-slides"
 
 [project.scripts]
 manim-cue = "manimcue.slides.__main__:cli"

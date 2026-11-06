@@ -1005,7 +1005,9 @@ Odrzucone: Qt jako opcjonalny extra (dwie ścieżki do utrzymania, prelegent ich
 
 **D51. Dwa pakiety na PyPI przed 10b/10c, 2026-11-05 (zmienia kolejność F10 i taska finalnego).**
 Cel prelegenta: możliwie szybko postać publikowalna na PyPI jako dwa pakiety, oba na MIT
-(kod forka zachowuje własny plik licencji MIT upstreamu):
+(kod forka zachowuje własny plik licencji MIT upstreamu). Autor i pomysłodawca:
+SirJamesClarkMaxwell; manim-slides (Jérome Eertmans) wymieniony w README i metadanych
+jako inspiracja i baza początkowego kodu `manim-cue`:
 - `manim-sceneview` (import `manimsceneview`) — scena jako obiekt Manima w CE i GL:
   `SceneView` (F6a, render), `FrameSource`, `ChildView` (F6b, krokowanie, D52). **Nigdy nie
   importuje `manimcue`.** Silniki jako extra: `[ce]` (manim ≥0.22,<0.23, pillow <13),

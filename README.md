@@ -1,8 +1,13 @@
 # manim-cue
 
-A fork of [manim-slides 5.7.0](https://github.com/jeertmans/manim-slides) with live Manim
-scenes and composited video/image layers. Render slides with Manim CE 0.22 or manimgl,
-then present them with notes, an animated next-slide preview and interactive live panels.
+Live Manim scenes and composited video/image layers in slide presentations, created by
+[SirJamesClarkMaxwell](https://github.com/SirJamesClarkMaxwell).
+
+manim-cue is built on [manim-slides 5.7.0](https://github.com/jeertmans/manim-slides)
+by Jérome Eertmans, which inspired the project and provided its initial code (see
+[Author, credits and license](#author-credits-and-license)). Render slides with Manim CE 0.22
+or manimgl, then present them with notes, an animated next-slide preview and interactive
+live panels.
 
 ## Install and try
 
@@ -334,3 +339,19 @@ changes and failures discard it. Compatible adjacent live sessions take preceden
 Info preview remains independent. Speculative frame buffers and copies are limited to
 128 MiB CPU+GPU; backend/scene RSS and VRAM are measured separately. Qt and web do not
 prefetch. The 0.5-second p95 target remains subject to windowed acceptance.
+
+## Author, credits and license
+
+manim-cue is created and maintained by
+[SirJamesClarkMaxwell](https://github.com/SirJamesClarkMaxwell), who conceived the project.
+It is released under the [MIT License](LICENSE).
+
+- **[manim-slides](https://github.com/jeertmans/manim-slides)** by Jérome Eertmans is the
+  inspiration for manim-cue and the base of its initial code. The forked part,
+  `src/manimcue/slides/`, keeps its original MIT license, © 2022-2024 Jérome Eertmans
+  ([LICENSE.md](src/manimcue/slides/LICENSE.md)).
+- **[Manim Community](https://github.com/ManimCommunity/manim)** and
+  **[manimgl](https://github.com/3b1b/manim)** by Grant Sanderson (3Blue1Brown) are the
+  animation engines that render slides and live panels.
+- **[imgui-bundle](https://github.com/pthom/imgui_bundle)** by Pascal Thomet powers the
+  desktop player.

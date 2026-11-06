@@ -2413,7 +2413,12 @@ ponowna estymacja po bramce.
    (GL, `scripts/setup.ps1:11`), LaTeX dla przykładów z `Tex`, testowane CPython 3.13
    i Windows 11. Klasyfikatory: Alpha, Python 3.13, Windows. `requires-python = ">=3.13"`
    (bez górnej granicy; wyższe wersje nietestowane — napisane w README). `project.urls`.
-   Posiadacza praw w `LICENSE` i `authors` podaje prelegent przed budową.
+   Autor, pomysłodawca i posiadacz praw obu pakietów: **SirJamesClarkMaxwell** (2026-11-06).
+   `manim-cue` — zrobione 2026-11-06: `LICENSE` (czysty MIT, rozpoznawalny przez GitHub),
+   `authors`, `license`, `license-files`, `project.urls` z linkiem do manim-slides, README
+   z sekcją „Author, credits and license” (manim-slides Jérome'a Eertmansa jako inspiracja
+   i baza początkowego kodu; Manim CE, manimgl, imgui-bundle). `manim-sceneview` (11b):
+   ten sam autor i `LICENSE`, README z odnośnikiem do `manim-cue` i kredytem silników.
 2. Zależności z D51 w `METADATA` (nie tylko w locku): `[gl]` z `manimgl>=1.7.2,<1.8`;
    `manim-cue` z dokładnymi `imgui-bundle==1.93.0` i `PyOpenGL==3.1.10`.
 3. sdist z jawną listą `include` (źródła, README, LICENSE, pyproject) — bez `reports/`,
