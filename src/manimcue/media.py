@@ -4,33 +4,13 @@ Bez Qt i Manima — używane w renderze (`_save_slides`) i raz przed prezentacj�
 """
 
 import math
-from functools import cache
 from pathlib import Path
 
 import av
+from manimsceneview.media import video_info
 from PIL import Image
 
 from manimcue.slides.config import ClipLayer, PresentationConfig, SlideConfig, SlideType
-
-
-def video_info(file: Path) -> tuple[float, float]:
-    """(długość w s, fps) pierwszego strumienia wideo, z metadanych — bez dekodowania całości.
-
-    Pamięć podręczna po ścieżce, rozmiarze i mtime: jeden render bywa bazą wielu slajdów.
-    """
-    path = Path(file).resolve()
-    stat = path.stat()
-    return _video_info(path, stat.st_size, stat.st_mtime_ns)
-
-
-@cache
-def _video_info(file: Path, size: int, mtime_ns: int) -> tuple[float, float]:
-    with av.open(str(file)) as container:
-        stream = container.streams.video[0]
-        rate = stream.average_rate
-        if stream.duration is None or stream.time_base is None or not rate:
-            raise ValueError(f"Nieznana długość albo fps klipu {file}")
-        return float(stream.duration * stream.time_base), float(rate)
 
 
 def edge_frames(file: Path) -> tuple[Image.Image, Image.Image]:

@@ -20,7 +20,8 @@ daje jej strzałki (żółta obwódka), Esc oddaje je slajdom. Na `Panel3D` mysz
 
 from pathlib import Path
 
-from manimcue.scene_view import SceneView
+from manimsceneview import SceneView
+
 from manimcue.slides import BorderStyle, ClipLayer, Keyframe, LiveLayer, Slide, slide_file
 from manimcue.slides.slide import MANIM
 

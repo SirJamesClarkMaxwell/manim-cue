@@ -20,7 +20,10 @@ Requirements: Python ≥ 3.13 (uv downloads it if needed) and an OpenGL 3.3 driv
 panels; CE Cairo live panels do not need OpenGL. On Linux, Manim CE also needs the Cairo/Pango development packages
 (e.g. `sudo apt install build-essential pkg-config libcairo2-dev libpango1.0-dev`).
 
-Manual setup, with [uv](https://docs.astral.sh/uv/) already installed:
+Manual setup, with [uv](https://docs.astral.sh/uv/) already installed. Until both packages are
+on PyPI, `uv sync` needs a clone of
+[manim-sceneview](https://github.com/SirJamesClarkMaxwell/manim-sceneview) next to this repository
+(`../manim-sceneview`):
 
 ```bash
 uv sync
@@ -208,7 +211,8 @@ class MyDeck(Slide):
 `Keyframe(t=..., rect=...)` interpolates a layer rectangle in active slide time. `slide_file(json, index)`
 resolves another rendered deck's base clip (zero-based index).
 `SceneView(self, file, height=4, loop=True)` embeds a clip as an animatable Manim mobject;
-import it from `manimcue.scene_view`. See the [complete author API](docs/api.md) for all fields,
+import it from `manimsceneview`, the [manim-sceneview](https://github.com/SirJamesClarkMaxwell/manim-sceneview)
+package installed with manim-cue. See the [complete author API](docs/api.md) for all fields,
 defaults, validation and examples.
 
 ## Author a live scene

@@ -181,7 +181,8 @@ an already rendered presentation. Index is zero-based (ordinary Python indexing)
 indices raise IndexError. It does not bake the source slide's layers into the returned clip.
 Example: `file = slide_file("slides/Orbit.json", 0)`.
 
-Import `SceneView` from `manimcue.scene_view`. Both engine implementations accept:
+Import `SceneView` from `manimsceneview` (package `manim-sceneview`, a manim-cue dependency).
+The engine follows the host scene's class. Both engine implementations accept:
 
 | Argument | Type | Default | Validation / behavior | Example |
 | --- | --- | --- | --- | --- |

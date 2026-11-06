@@ -2318,6 +2318,10 @@ dotyczy; pokrycie częściowe oznaczone w tabeli jako częściowe):**
 
 **Budżet (runda 34):** 12 h, stop 24 h; ponowna estymacja po tabeli.
 
+**Wynik (2026-11-06):** zaliczone, `b96f7ae`. Codex (do limitu użycia) + domknięcie Claude:
+kryteria 1–6, pełne `pytest -m ""` 919 passed / 6 skipped (środowiskowe), świeży venv bez
+PySide6/qtpy, `present Demo` w oknie ImGui do końca z kodem 0. ~2 h. `reports/REPORT-11a.md`.
+
 ### 11b — wydzielenie `manim-sceneview` (D51)
 
 **Układ (D51, dwa repozytoria):** repo `SirJamesClarkMaxwell/manim-sceneview`, klon
@@ -2354,6 +2358,13 @@ Bez shimu `manimcue.scene_view` — pakiet niepublikowany; `examples/` i README 
    slajdu 6.
 
 **Budżet (runda 34):** 7 h, stop 14 h.
+
+**Wynik (2026-11-06):** zaliczone (Claude, codex na limicie). Pakiet `manim-sceneview` 0.1.0
+w `../manim-sceneview` (`83081c7`, `greenlet` pod 11c); kryteria 1–4: harness na natywnych
+rendererach, izolacja importów, venv z wheela (baza i `[ce]` na 3.13 i 3.11, `[gl]` na 3.13),
+`METADATA` `manim-cue` bez ścieżki lokalnej, slajd 6 Demo identyczny ze starym kodem (różnica 0),
+pełne `pytest -m ""` 911 passed / 6 skipped. `requires-python >=3.11` dla pakietu. ~1,5 h.
+`reports/REPORT-11b.md`.
 
 ### 11c — `ChildView` (D52)
 

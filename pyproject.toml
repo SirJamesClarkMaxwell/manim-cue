@@ -13,6 +13,8 @@ license = "MIT"
 license-files = ["LICENSE", "src/manimcue/slides/LICENSE.md"]
 requires-python = ">=3.13"
 dependencies = [
+    # SceneView i ChildView (D51): osobny pakiet, w rozwoju klon obok (tool.uv.sources).
+    "manim-sceneview[ce,gl]>=0.1,<0.2",
     "manimgl>=1.7.2",
     # manimgl -> pydub -> audioop, a audioop wypadl ze stdlib w Pythonie 3.13 (PEP 594).
     # Bez tego backportu import manimlib pada na ModuleNotFoundError: No module named 'audioop'.
@@ -88,6 +90,11 @@ filterwarnings = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/manimcue"]
+
+[tool.uv.sources]
+# Rozwój: klon github.com/SirJamesClarkMaxwell/manim-sceneview obok tego repo.
+# Usunąć przed wydaniem manim-cue (11d) — wtedy wersja z PyPI.
+manim-sceneview = { path = "../manim-sceneview", editable = true }
 
 [tool.ruff]
 line-length = 100
