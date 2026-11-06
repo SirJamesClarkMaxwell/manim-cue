@@ -1,6 +1,6 @@
 """Faza 3: model warstwy live, miniatura w renderze, kompozycja w playerze.
 
-Testy modelu i Qt idą offscreen bez GPU; render z miniaturą uruchamia scenę GL (`gpu`).
+Testy modelu nie wymagają GUI; render z miniaturą uruchamia scenę GL (`gpu`).
 """
 
 import json
@@ -23,7 +23,6 @@ from manimcue.slides.config import (
 
 SCENES_DIR = Path(__file__).parent / "scenes"
 UPSTREAM_JSON = Path(__file__).parent / "slides" / "data" / "slides" / "BasicSlide.json"
-CREATED_PLAYERS = []
 LIVE_FILE = SCENES_DIR / "live_gl.py"
 RED = (255, 0, 0)
 
@@ -127,130 +126,6 @@ def test_converters_and_copy_reject_live_layers(tmp_path: Path) -> None:
         RevealJS(presentation_configs=[config])
     with pytest.raises(ValueError, match="slajd 2"):
         config.copy_to(tmp_path)
-
-
-# --- kompozycja i player (Qt offscreen) -----------------------------------------------
-
-
-@pytest.fixture
-def qapp():
-    from manimcue.slides.qt_utils import qapp
-
-    yield qapp()
-    for player in CREATED_PLAYERS:
-        player.close()
-        player.live.shutdown()
-    CREATED_PLAYERS.clear()
-
-
-def make_player(configs, **kw):
-    from qtpy.QtCore import Qt
-
-    from manimcue.slides.config import Config
-    from manimcue.slides.present.player import Player
-
-    options = {
-        "aspect_ratio_mode": Qt.AspectRatioMode.KeepAspectRatio,
-        "hide_info_window": False,
-        **kw,
-    }
-    player = Player(Config(), configs, **options)
-    CREATED_PLAYERS.append(player)
-    return player
-
-
-def view_pixel(view, fx: float, fy: float) -> tuple[int, int, int]:
-    """Piksel widoku w punkcie kadru (ułamki); widok ma proporcje kadru, więc bez pasów."""
-    from qtpy.QtGui import QColor
-
-    image = view.grab().toImage()
-    color = QColor(image.pixel(int(fx * (image.width() - 1)), int(fy * (image.height() - 1))))
-    return color.red(), color.green(), color.blue()
-
-
-def test_composition_draws_thumbnail_in_layer_rect(qapp, tmp_path: Path) -> None:
-    from manimcue.composition import SlideComposition, SlideView
-
-    config = live_presentation(tmp_path)
-    composition = SlideComposition(config.resolution)
-    composition.show_image(config.slides[1].file)
-    composition.set_layers(config.slides[1].layers)
-    views = [SlideView(composition), SlideView(composition)]
-    for view, size in zip(views, [(640, 360), (320, 180)], strict=True):
-        view.resize(*size)
-        view.show()
-    qapp.processEvents()
-
-    rect = composition.layer_items[0].sceneBoundingRect()
-    assert rect.getRect() == (160, 0, 160, 90)
-    for view in views:
-        assert near(view_pixel(view, 0.75, 0.25), RED)
-        assert near(view_pixel(view, 0.25, 0.75), (0, 0, 80))
-
-
-def test_set_layer_image_keeps_rect(qapp, tmp_path: Path) -> None:
-    from qtpy.QtGui import QImage
-
-    from manimcue.composition import SlideComposition
-
-    config = live_presentation(tmp_path)
-    composition = SlideComposition(config.resolution)
-    composition.set_layers(config.slides[1].layers)
-    before = composition.layer_items[0].sceneBoundingRect()
-    image = QImage(17, 9, QImage.Format.Format_RGBA8888)
-    image.fill(0xFF00FF00)
-    composition.set_layer_image(0, image)
-    assert composition.layer_items[0].sceneBoundingRect() == before
-
-
-def test_player_info_shares_composition_and_previews_layers(qapp, tmp_path: Path) -> None:
-    player = make_player([live_presentation(tmp_path)])
-    assert player.info.main_view.scene() is player.composition
-    assert player.composition.layer_items == []
-    # Podgląd pokazuje warstwę następnego slajdu, zanim prelegent na niego wejdzie.
-    assert len(player.preview.layer_items) == 1
-
-    player.load_next_slide()
-    assert len(player.composition.layer_items) == 1
-    rect = player.composition.layer_items[0].sceneBoundingRect()
-    assert rect.getRect() == (160, 0, 160, 90)
-
-
-def test_player_switches_resolution_between_presentations(qapp, tmp_path: Path) -> None:
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    small = live_presentation(tmp_path / "a")
-    large = live_presentation(tmp_path / "b", resolution=(640, 360))
-    player = make_player([small, large])
-    # Ostatni slajd pierwszej prezentacji: podgląd ma już kadr drugiej.
-    player.load_next_slide()
-    assert player.preview.sceneRect().getRect() == (0, 0, 640, 360)
-    player.load_next_slide()
-    assert player.composition.sceneRect().getRect() == (0, 0, 640, 360)
-
-
-def test_frame_changed_reuses_only_valid_previous_frame(qapp, tmp_path: Path) -> None:
-    from qtpy.QtGui import QImage
-    from qtpy.QtMultimedia import QVideoFrame
-
-    player = make_player([live_presentation(tmp_path)])
-    # Brak poprawnej poprzedniej klatki: pusta nie wraca do sinka (rekurencja sygnału).
-    player.frame_changed(QVideoFrame())
-    assert not player.frame.isValid()
-
-    image = QImage(8, 8, QImage.Format.Format_RGBA8888)
-    image.fill(0xFF0000FF)
-    valid = QVideoFrame(image)
-    player.frame_changed(valid)
-    player.frame_changed(QVideoFrame())
-    assert player.video_sink.videoFrame().isValid()
-
-
-def test_hide_mouse_reaches_view(qapp, tmp_path: Path) -> None:
-    from qtpy.QtCore import Qt
-
-    player = make_player([live_presentation(tmp_path)], hide_mouse=True)
-    assert player.view.viewport().cursor().shape() == Qt.CursorShape.BlankCursor
 
 
 # --- render z miniaturą (GPU) ----------------------------------------------------------

@@ -15,7 +15,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Orbit render failed" }
     uv run --frozen manim-cue render examples/demo.py Demo
     if ($LASTEXITCODE -ne 0) { throw "Demo render failed" }
-    Write-Host "Ready: uv run manim-cue present Demo"
+    Write-Host "Ready (ImGui): uv run manim-cue present Demo"
     Write-Host "Right/Left: slides; Space: pause; R: replay; V: reverse; F: fullscreen; H: mouse; S: state; Q: quit."
     Write-Host "Click live to control it; Esc returns to slides. Info can use a second monitor; add --show-info-window on one monitor."
 } finally {

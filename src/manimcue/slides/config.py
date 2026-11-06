@@ -51,14 +51,13 @@ class Signal(BaseModel):
 
 
 def key_id(name: str) -> PositiveInt:
-    """Avoid importing Qt too early; default keys resolve without Qt."""
+    """Resolve legacy key codes without importing GUI bindings."""
     from manimcue.player.keys import QT_KEYS
 
-    if name in QT_KEYS:
+    try:
         return QT_KEYS[name]
-    from qtpy.QtCore import Qt
-
-    return getattr(Qt, f"Key_{name}")
+    except KeyError:
+        raise ValueError(f"Unknown key name: {name}") from None
 
 
 class Key(BaseModel):

@@ -91,14 +91,38 @@ def test_texture_upload_owned_rgba():
 
 
 @pytest.mark.gpu
-def test_render_pixels_straight_alpha_and_clip(context):
+@pytest.mark.parametrize("mode", ["alpha", "decoded", "ordered"])
+def test_render_pixels_straight_alpha_and_clip(context, tmp_path, mode):
     from array import array
 
     import moderngl
 
     gl = moderngl.create_standalone_context()
     blue = gl.texture((1, 1), 4, bytes((0, 0, 255, 255)))
-    red = gl.texture((1, 1), 4, bytes((255, 0, 0, 128)))
+    if mode == "decoded":
+        from test_clip_layers import make_clip
+        from test_imgui_sources import wait_for
+
+        from manimcue.player.sources_av import Source, close_pool
+
+        source = Source()
+        try:
+            path = make_clip(tmp_path / "wide.mp4", 1)
+            source.prepare(1, {"kind": "video", "file": str(path)})
+            frame = wait_for(source, lambda u: "rgba" in u)
+            red = gl.texture((frame["width"], frame["height"]), 4, frame["rgba"])
+        finally:
+            source.request_close()
+            import time
+
+            deadline = time.monotonic() + 5
+            while not source.poll_closed(time.monotonic()) and time.monotonic() < deadline:
+                time.sleep(0.01)
+            assert source.poll_closed(time.monotonic())
+            close_pool()
+    else:
+        red = gl.texture((1, 1), 4, bytes((255, 0, 0, 255 if mode == "ordered" else 128)))
+    green = gl.texture((1, 1), 4, bytes((0, 255, 0, 255)))
     target = gl.simple_framebuffer((400, 400), components=4)
     program = gl.program(
         vertex_shader="""#version 330
@@ -126,16 +150,33 @@ void main() { pixel=texture(image, tex_uv)*tint; }
             if texture.status == imgui.ImTextureStatus.want_create:
                 texture.set_tex_id(99999)
                 texture.set_status(imgui.ImTextureStatus.ok)
-        commands = compose(
-            fixture_manifest(), {"base": {"texture": blue.glo}, "0": {"texture": red.glo}}, 0
-        )
+        manifest = fixture_manifest()
+        frames = {"base": {"texture": blue.glo}, "0": {"texture": red.glo}}
+        if mode == "decoded":
+            manifest["slide"]["layers"][0].update(kind="video", rect=[0.36, 0.15, 0.28, 0.6])
+            frames["0"].update(width=64, height=36)
+        if mode == "ordered":
+            manifest["slide"]["layers"] = [
+                {"kind": "image", "rect": [0, 0, 1, 1]},
+                {"kind": "live", "rect": [0, 0, 0.5, 0.5]},
+                {"kind": "image", "rect": [0.25, 0.25, 0.5, 0.5]},
+                {"kind": "live", "rect": [0.5, 0.5, 0.5, 0.5]},
+            ]
+            frames.update(
+                {
+                    "1": {"texture": green.glo},
+                    "2": {"texture": blue.glo},
+                    "3": {"texture": green.glo},
+                }
+            )
+        commands = compose(manifest, frames, 0)
         draw(commands, imgui.get_background_draw_list())
         imgui.render()
         for texture in imgui.get_platform_io().textures:
             if texture.status == imgui.ImTextureStatus.want_create:
                 texture.set_tex_id(99999)
                 texture.set_status(imgui.ImTextureStatus.ok)
-        textures = {blue.glo: blue, red.glo: red}
+        textures = {blue.glo: blue, red.glo: red, green.glo: green}
         for batch in imgui.get_draw_data().cmd_lists:
             for command in batch.cmd_buffer:
                 texture = textures.get(command.get_tex_id())
@@ -164,12 +205,24 @@ void main() { pixel=texture(image, tex_uv)*tint; }
             offset = ((399 - y) * 400 + x) * 4
             return pixels[offset : offset + 4]
 
-        assert all(abs(a - b) <= 1 for a, b in zip(pixel(10, 150), (128, 0, 127, 255)))
-        assert pixel(200, 150) == bytes((0, 0, 255, 255))
+        if mode == "ordered":
+            assert pixel(40, 120) == bytes((0, 255, 0, 255))
+            assert pixel(160, 180) == bytes((0, 0, 255, 255))
+            assert pixel(360, 280) == bytes((0, 255, 0, 255))
+            assert pixel(360, 120) == bytes((255, 0, 0, 255))
+            assert hit_test(commands, (40, 120)) == "1"
+            assert hit_test(commands, (360, 280)) == "3"
+        elif mode == "decoded":
+            assert pixel(150, 135) == bytes((0, 0, 255, 255))
+            assert pixel(200, 190)[0] > 220 and pixel(200, 190)[2] < 30
+        else:
+            assert all(abs(a - b) <= 1 for a, b in zip(pixel(10, 150), (128, 0, 127, 255)))
+            assert pixel(200, 150) == bytes((0, 0, 255, 255))
         assert pixel(10, 50) == bytes((0, 0, 0, 255))
     finally:
         program.release()
         target.release()
+        green.release()
         red.release()
         blue.release()
         gl.release()
@@ -215,3 +268,20 @@ def test_previous_image_held_until_new_entry_ready():
     SlowSource.released = True
     app.tick(now + 1.2)
     assert not app.state["preparing"] and shown() == [2] and closed == {1}
+
+
+def test_border_roles_motion_none_and_small_container():
+    manifest = fixture_manifest()
+    layer = manifest["slide"]["layers"][0]
+    layer["error_border"] = {"color": [1, 0, 0, 1], "width": 12}
+    layer["keyframes"] = [{"t": 0, "rect": [0, 0, 0.5, 1]}, {"t": 1, "rect": [0.5, 0, 0.5, 1]}]
+    for role in ("active", "error"):
+        commands = compose(manifest, {"0": {"texture": 1, role: True}}, 1)
+        image, border = commands[-2:]
+        assert image["container"] == border["box"] == (200, 100, 200, 200)
+        assert border["width"] == (12 if role == "active" else 24)
+        layer[f"{role}_border"] = None
+        assert all(c["type"] != "border" for c in compose(manifest, {"0": {role: True}}, 1))
+    layer["active_border"] = {"width": 10000}
+    commands = compose(manifest, {"0": {"active": True}}, 1)
+    assert commands[-1]["width"] <= 100

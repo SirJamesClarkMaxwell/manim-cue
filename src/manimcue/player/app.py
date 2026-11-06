@@ -277,9 +277,17 @@ class App:
         self._drop_frames(self.preview_frames)
         self.preview_started.clear()
         self.preview_anchors.clear()
-        self.preview = (
-            preview_target(self.manifest, self.state["index"]) if self.show_info else None
-        )
+        self.preview = None
+        if self.show_info:
+            self.preview = (
+                {
+                    **self._slide(),
+                    "resolution": self.state["resolution"],
+                    "index": self.state["index"][:],
+                }
+                if self.state["reverse"]
+                else preview_target(self.manifest, self.state["index"])
+            )
         if self.preview:
             self._new_source(
                 "base", {**self.preview, "loop": True}, self.preview_sources, preview=True
@@ -480,6 +488,15 @@ class App:
                 self.dispatch({"type": "iteration_end"}, now)
             if not self.state["ended"] or self.state["preparing"]:
                 self._accept_update(key, update, self.frames)
+            if (
+                key != "base"
+                and update["status"] == "error"
+                and key not in self.frames
+                and source.media.get("thumbnail")
+            ):
+                source.prepare(
+                    self.state["entry_id"], {"kind": "image", "file": source.media["thumbnail"]}
+                )
             if (
                 key == "base"
                 and update["status"] == "eof"

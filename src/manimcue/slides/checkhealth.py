@@ -30,13 +30,3 @@ def checkhealth() -> None:
         click.echo(f"\tmanimgl (version: {manimlib_version})")
     except ImportError:
         click.secho("\tmanimgl not found", bold=True)
-
-    try:
-        from qtpy import API, QT_VERSION
-
-        click.echo(f"Qt API: {API} (version: {QT_VERSION})")
-    except ImportError:
-        click.secho(
-            "No Qt API found, some Manim Slides commands will not be available",
-            bold=True,
-        )

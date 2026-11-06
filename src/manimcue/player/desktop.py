@@ -45,11 +45,11 @@ def start_options(manifest: dict, options: dict) -> dict:
     if deck < 0:
         deck += len(decks)
     if not 0 <= deck < len(decks):
-        raise ValueError("Niepoprawny indeks prezentacji")
+        raise ValueError(f"Invalid presentation index: {deck}")
     if slide < 0:
         slide += len(decks[deck]["slides"])
     if not 0 <= slide < len(decks[deck]["slides"]):
-        raise ValueError("Niepoprawny indeks slajdu")
+        raise ValueError(f"Invalid slide index: {slide}")
     return {**options, "start_at_scene_number": deck, "start_at_slide_number": slide}
 
 

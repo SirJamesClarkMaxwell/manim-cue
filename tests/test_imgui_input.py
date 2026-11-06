@@ -6,33 +6,6 @@ from manimcue.player.input import route
 from manimcue.player.keys import DEFAULT_KEYS, QT_KEYS, QT_TO_IMGUI, bindings
 
 
-@pytest.fixture
-def qt_gestures():
-    from types import SimpleNamespace
-
-    from qtpy.QtCore import QRectF
-    from test_imgui_live import Session
-
-    from manimcue.composition import SlideComposition
-    from manimcue.live_layers import LiveLayerController
-    from manimcue.slides.qt_utils import qapp
-
-    app = qapp()
-    composition = SlideComposition((100, 200))
-    composition.layer_rects = [QRectF(0, 0, 100, 200)]
-    controller = LiveLayerController(composition)
-    commands = []
-    session = Session()
-    session.commands = commands
-    controller.sessions = {0: session}
-    controller.identities = {0: ("manimgl",)}
-    controller.layers = [SimpleNamespace(active_border=None)]
-    controller.click(0)
-    yield controller, session, commands, app
-    controller.timer.stop()
-
-
-@pytest.mark.parametrize("adapter", ["qt", "imgui"])
 @pytest.mark.parametrize(
     "button,shift,alt,expected",
     [
@@ -46,32 +19,25 @@ def qt_gestures():
         ("right", False, False, None),
     ],
 )
-def test_gesture_matrix(adapter, button, shift, alt, expected, qt_gestures):
-    from qtpy.QtCore import QPointF
-
+def test_gesture_matrix(button, shift, alt, expected):
     from manimcue.player.live import view
 
-    controller, _, commands, _ = qt_gestures
-    if adapter == "qt":
-        controller.click(0)
-        controller.drag(QPointF(10, 20), shift, button, alt)
-        controller.drag(QPointF(20, 0), shift, button, alt)
-    else:
-        state = {
-            "active_live": "0",
-            "live_indices": ["0"],
-            "entry_id": 1,
-            "commands": [{"source": "0", "container": (0, 0, 100, 200), "clip": (0, 0, 100, 200)}],
-        }
-        effects = route(
-            {"type": "click", "point": (10, 20), "button": button, "shift": shift, "alt": alt},
-            state,
-        )
-        capture = next((e for e in effects if e["type"] == "capture_pointer"), None)
-        for effect in route({"type": "drag", "delta": (10, -20)}, {**state, "capture": capture}):
-            converted = view(effect, (0, 0, 100, 200))
-            if converted:
-                commands.append(converted["command"])
+    commands = []
+    state = {
+        "active_live": "0",
+        "live_indices": ["0"],
+        "entry_id": 1,
+        "commands": [{"source": "0", "container": (0, 0, 100, 200), "clip": (0, 0, 100, 200)}],
+    }
+    effects = route(
+        {"type": "click", "point": (10, 20), "button": button, "shift": shift, "alt": alt},
+        state,
+    )
+    capture = next((e for e in effects if e["type"] == "capture_pointer"), None)
+    for effect in route({"type": "drag", "delta": (10, -20)}, {**state, "capture": capture}):
+        converted = view(effect, (0, 0, 100, 200))
+        if converted:
+            commands.append(converted["command"])
     assert commands == ([expected] if expected else [])
 
 

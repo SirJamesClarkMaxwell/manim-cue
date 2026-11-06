@@ -32,7 +32,7 @@ def test_defaults_to_present(slides_folder: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ["subcommand"], [["present"], ["convert"], ["init"], ["list-scenes"], ["wizard"]]
+    ["subcommand"], [["present"], ["convert"], ["init"], ["list-scenes"]]
 )
 def test_help_subcommand(subcommand: str) -> None:
     runner = CliRunner()
@@ -190,3 +190,12 @@ def test_list_scenes(slides_folder: Path) -> None:
 
         assert results.exit_code == 0
         assert "BasicSlide" in results.output
+
+
+def test_help_without_wizard():
+    from click.testing import CliRunner
+
+    from manimcue.slides.__main__ import cli
+
+    result = CliRunner().invoke(cli, ["--help"])
+    assert result.exit_code == 0 and "wizard" not in result.output

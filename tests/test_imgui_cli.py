@@ -28,9 +28,7 @@ def invoke(tmp_path, monkeypatch):
     )
 
     def run(arguments=(), input=None):
-        result = CliRunner().invoke(
-            present, ["--folder", str(tmp_path), "--player", "imgui", *arguments], input=input
-        )
+        result = CliRunner().invoke(present, ["--folder", str(tmp_path), *arguments], input=input)
         assert result.exit_code == 0, (result.output, result.exception)
         return seen[-1]
 
@@ -38,10 +36,11 @@ def invoke(tmp_path, monkeypatch):
 
 
 def test_backend_default():
-    player = next(param for param in present.params if param.name == "player")
-    assert player.default == "qt" and set(player.type.choices) == {"qt", "imgui"}
+    assert all(param.name != "player" for param in present.params)
     result = CliRunner().invoke(present, ["--help"])
-    assert result.exit_code == 0 and "--player" in result.output
+    assert result.exit_code == 0 and "--player" not in result.output
+    result = CliRunner().invoke(present, ["--player", "imgui"])
+    assert result.exit_code != 0 and "No such option" in result.output
 
 
 def test_selection_and_common_options(invoke, tmp_path):
@@ -88,7 +87,7 @@ def test_start_indices(invoke):
     manifest = {"presentations": [{"slides": [{}, {}]}, {"slides": [{}]}]}
     assert start_options(manifest, {"start_at_scene_number": -1})["start_at_scene_number"] == 1
     assert start_options(manifest, {"start_at_slide_number": -1})["start_at_slide_number"] == 1
-    with pytest.raises(ValueError, match="slajdu"):
+    with pytest.raises(ValueError, match="slide"):
         start_options(manifest, {"start_at_slide_number": 2})
 
 
@@ -224,3 +223,32 @@ def test_reverse_freezes_clip_at_end_thumbnail_and_final_rect():
     app.tick(app.started_at + 2)
     layer = next(command for command in app.composition if command.get("source") == "0")
     assert layer["container"] == (50, 0, 50, 100)
+
+
+def test_present_import_and_start_do_not_load_qt(tmp_path):
+    import subprocess
+    import sys
+
+    image = tmp_path / "image.png"
+    Image.new("RGBA", (2, 2)).save(image)
+    (tmp_path / "Scene.json").write_text(
+        json.dumps({"slides": [{"file": str(image), "rev_file": str(image), "type": "image"}]}),
+        encoding="utf-8",
+    )
+    script = """
+import sys
+from click.testing import CliRunner
+from manimcue.slides.present import present
+assert not any(n.startswith(('qtpy', 'PySide6')) for n in sys.modules)
+from imgui_bundle import immapp
+seen = []
+immapp.run = lambda params, add_ons: seen.append(params)
+result = CliRunner().invoke(present, ['Scene', '--folder', sys.argv[1]])
+assert result.exit_code == 0, (result.output, result.exception)
+assert len(seen) == 1
+assert not any(n.startswith(('qtpy', 'PySide6')) for n in sys.modules)
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(tmp_path)], capture_output=True, text=True, check=False
+    )
+    assert result.returncode == 0, result.stderr

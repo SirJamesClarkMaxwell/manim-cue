@@ -3,25 +3,33 @@ from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
-from qtpy.QtWidgets import QApplication
 
 from manimcue.slides.present import present
 
 
 @pytest.fixture(autouse=True)
-def auto_shutdown_qapp() -> Iterator[None]:
-    if app := QApplication.instance():
-        app.quit()
+def desktop_stub(monkeypatch):
+    from manimcue.player import desktop
 
-    yield
+    def run(manifest, options):
+        desktop.start_options(manifest, options)
+        desktop.screen_options(options, 1)
+        return 0
 
-    if app := QApplication.instance():
-        app.quit()
+    monkeypatch.setattr(desktop, "run_desktop", run)
 
 
 @pytest.fixture(scope="session")
 def args(slides_folder: Path) -> Iterator[tuple[str, ...]]:
-    yield ("--folder", str(slides_folder), "--skip-all", "--playback-rate", "25")
+    yield (
+        "--folder",
+        str(slides_folder),
+        "--skip-all",
+        "--playback-rate",
+        "25",
+        "--verbosity",
+        "ERROR",
+    )
 
 
 def test_present(args: tuple[str, ...]) -> None:
@@ -86,23 +94,10 @@ def test_present_start_at(args: tuple[str, ...]) -> None:
         assert results.stdout == ""
 
 
-def test_present_start_at_invalid(
-    args: tuple[str, ...], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    runner = CliRunner()
-
-    # The "manim-slides" logger is a process-wide singleton whose level other
-    # CLI invocations (via `--verbosity`) may have raised, and whose captured
-    # output may be reformatted (e.g., wrapped) in ways that are hard to
-    # match reliably. Instead, the call itself is observed directly.
-    warnings = []
-    monkeypatch.setattr("manimcue.slides.present.player.logger.warning", warnings.append)
-
-    with runner.isolated_filesystem():
-        results = runner.invoke(present, ["BasicSlide", "--start-at", "0,1234", *args])
-
-        assert results.exit_code == 0
-        assert any("Could not set slide index to 1234" in msg for msg in warnings)
+def test_present_start_at_invalid(args):
+    results = CliRunner().invoke(present, ["BasicSlide", "--start-at", "0,1234", *args])
+    assert results.exit_code != 0
+    assert "1234" in results.output
 
 
 def test_present_start_at_scene_number(args: tuple[str, ...]) -> None:
@@ -139,12 +134,11 @@ def test_present_set_screen(args: tuple[str, ...]) -> None:
         assert results.stdout == ""
 
 
-@pytest.mark.skip(reason="Fails when running the whole test suite.")
 def test_present_set_invalid_screen(args: tuple[str, ...]) -> None:
     runner = CliRunner()
 
     with runner.isolated_filesystem():
         results = runner.invoke(present, ["BasicSlide", "--screen", "999", *args])
 
-        assert results.exit_code == 0
-        assert "Invalid screen number 999" in results.stdout
+        assert results.exit_code != 0
+        assert "Invalid screen" in results.output

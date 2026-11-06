@@ -10,15 +10,17 @@ imgui = pytest.importorskip("imgui_bundle").imgui
 from manimcue.player.keys import QT_KEYS, QT_TO_IMGUI, UnknownKeyError, imgui_key
 
 
-def test_qt_keys_match_qt():
-    """Wartości z tabeli zgadzają się z Qt::Key z qtpy."""
-    from qtpy.QtCore import Qt
+def test_key_names_and_unknown_validation():
+    from pydantic import ValidationError
+
+    from manimcue.slides.config import Config, key_id
 
     for name, code in QT_KEYS.items():
-        assert code == getattr(Qt, "Key_" + name), name
-    from manimcue.slides.config import key_id
-
-    assert key_id("MediaPlay") == Qt.Key_MediaPlay
+        assert key_id(name) == code
+    with pytest.raises(ValueError, match="UnknownKey"):
+        key_id("UnknownKey")
+    with pytest.raises(ValidationError, match="UnknownKey"):
+        Config.model_validate({"keys": {"NEXT": {"ids": ["UnknownKey"]}}})
 
 
 def test_default_bindings_map():
@@ -64,7 +66,7 @@ def test_unmapped_known_name_is_in_message(monkeypatch):
 
 
 def test_import_does_not_load_qt():
-    """Import manimcue.player.keys nie ładuje qtpy."""
+    """Import tabeli nie ładuje wiązań GUI."""
     subprocess.run(
         [
             sys.executable,

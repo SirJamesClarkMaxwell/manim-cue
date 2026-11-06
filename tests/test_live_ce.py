@@ -124,8 +124,7 @@ def test_boundary_timeout_ce(session):
 
 @pytest.mark.parametrize("width,height", [(960, 540), (480, 270), (538, 648)])
 @pytest.mark.parametrize("opacity", [0, 0.5, 1])
-def test_alpha_letterbox_qt_and_thumbnail(tmp_path, width, height, opacity):
-    from qtpy.QtGui import QColor, QImage, QPainter
+def test_alpha_letterbox_and_thumbnail(tmp_path, width, height, opacity):
 
     source = tmp_path / "color.py"
     source.write_text(
@@ -139,18 +138,14 @@ def test_alpha_letterbox_qt_and_thumbnail(tmp_path, width, height, opacity):
     frame = capture_first_frame(
         LiveSpec(str(source), "Color", width, height, 60, opacity, "ce-cairo")
     )
-    image = QImage(frame.pixels, width, height, 4 * width, QImage.Format.Format_RGBA8888)
-    base = QImage(width, height, QImage.Format.Format_RGBA8888)
-    base.fill(QColor(100, 40, 20))
-    painter = QPainter(base)
-    painter.drawImage(0, 0, image)
-    painter.end()
+    from PIL import Image
+
+    image = Image.frombytes("RGBA", (width, height), frame.pixels)
+    base = Image.alpha_composite(Image.new("RGBA", image.size, (100, 40, 20, 255)), image)
     expected = np.array([32, 128, 192]) * opacity + np.array([100, 40, 20]) * (1 - opacity)
     for x, y in [(0, 0), (width // 2, height // 2), (width - 1, height - 1)]:
-        raw = image.pixelColor(x, y)
-        assert abs(raw.alpha() - round(255 * opacity)) <= 1
-        actual = base.pixelColor(x, y)
-        assert np.max(np.abs(np.array(actual.getRgb()[:3]) - expected)) <= 2
+        assert abs(image.getpixel((x, y))[3] - round(255 * opacity)) <= 1
+        assert np.max(np.abs(np.array(base.getpixel((x, y))[:3]) - expected)) <= 2
 
 
 def test_engine_format_and_run_identity(tmp_path):
@@ -427,16 +422,11 @@ def test_thumbnail_cache_engine_fps_opacity_and_pixels(tmp_path):
     assert Image.open(opaque).getpixel((0, 0))[3] == 255
     layer.background_opacity = 0.5
     partial = BaseSlide._live_thumbnail(owner, layer, tmp_path, True)
-    from qtpy.QtGui import QColor, QImage, QPainter
 
-    thumbnail = QImage(str(partial))
-    assert abs(thumbnail.pixelColor(0, 0).alpha() - 128) <= 1
-    base = QImage(thumbnail.size(), QImage.Format.Format_RGBA8888)
-    base.fill(QColor(100, 40, 20))
-    painter = QPainter(base)
-    painter.drawImage(0, 0, thumbnail)
-    painter.end()
-    assert max(abs(a - b) for a, b in zip(base.pixelColor(0, 0).getRgb()[:3], (50, 20, 10))) <= 2
+    thumbnail = Image.open(partial).convert("RGBA")
+    assert abs(thumbnail.getpixel((0, 0))[3] - 128) <= 1
+    base = Image.alpha_composite(Image.new("RGBA", thumbnail.size, (100, 40, 20, 255)), thumbnail)
+    assert max(abs(a - b) for a, b in zip(base.getpixel((0, 0))[:3], (50, 20, 10))) <= 2
 
 
 @pytest.mark.parametrize(

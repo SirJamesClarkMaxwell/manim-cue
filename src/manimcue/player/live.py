@@ -165,7 +165,7 @@ class LiveController:
             for command in outgoing:
                 session.send(command)
 
-    def _fail(self, index, message):
+    def _fail(self, index, message, *, stop=True):
         session = self.sessions[index]
         if self.active == index:
             self.active = None
@@ -177,7 +177,8 @@ class LiveController:
             self.events.append(
                 {"type": "restore_frame", "index": index, "lease": saved[0], "frame": saved[1]}
             )
-        session.request_stop()
+        if stop:
+            session.request_stop()
         history = self.histories.get(session)
         if history:
             history.degraded = message
@@ -206,7 +207,11 @@ class LiveController:
                         and history.degraded
                         and tuple(event.split()[1:3]) in correlated
                     ):
-                        self._fail(index, history.degraded)
+                        self._fail(
+                            index,
+                            history.degraded,
+                            stop=event.split()[-1] not in ("missing", "unsupported", "limit"),
+                        )
                     else:
                         history.finish()
                         if (

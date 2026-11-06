@@ -83,7 +83,7 @@ def test_orientation_and_pixel_bounds(buffer):
         frame.pixel(32, 0)
 
 
-def test_worker_dies_holding_lock(buffer, qtbot):
+def test_worker_dies_holding_lock(buffer):
     reader, writer = mp.get_context("spawn").Pipe(False)
     process = mp.get_context("spawn").Process(target=die_with_lock, args=(buffer.lock, writer))
     process.start()
@@ -91,15 +91,10 @@ def test_worker_dies_holding_lock(buffer, qtbot):
     assert reader.recv()
     process.kill()
     process.join(2)
-    from PySide6.QtCore import QTimer
-
-    ticks = []
-    timer = QTimer()
-    timer.timeout.connect(lambda: ticks.append(buffer.try_read()))
-    timer.start(1)
-    qtbot.waitUntil(lambda: len(ticks) >= 10)
-    timer.stop()
-    assert ticks == [None] * len(ticks)
+    began = time.perf_counter()
+    ticks = [buffer.try_read() for _ in range(10)]
+    assert time.perf_counter() - began < 0.1
+    assert ticks == [None] * 10
     process.close()
     reader.close()
     writer.close()

@@ -1,4 +1,3 @@
-import signal
 import sys
 from pathlib import Path
 from typing import Literal
@@ -134,7 +133,6 @@ def start_at_callback(
 
 @click.command()
 @click.argument("scenes", nargs=-1)
-@click.option("--player", type=click.Choice(["qt", "imgui"]), default="qt", show_default=True)
 @config_path_option
 @folder_path_option
 @click.option("--start-paused", is_flag=True, help="Start paused.")
@@ -214,7 +212,7 @@ def start_at_callback(
     metavar="RATE",
     type=float,
     default=1.0,
-    help="Playback rate of the video slides, see PySide6 docs for details. "
+    help="Playback rate of the video slides. "
     " The playback rate of each slide is defined as the product of its default "
     " playback rate and the provided value.",
 )
@@ -247,9 +245,8 @@ def start_at_callback(
 )
 @click.help_option("-h", "--help")
 @verbosity_option
-def present(  # noqa: C901
+def present(
     scenes: list[str],
-    player: str,
     config_path: Path,
     folder: Path,
     start_paused: bool,
@@ -324,106 +321,29 @@ def present(  # noqa: C901
     if start_at[1] is not None:
         start_at_slide_number = start_at[1]
 
-    if player == "imgui":
-        from manimcue.player.desktop import run_desktop
-        from manimcue.player.manifest import model_to_manifest
+    from manimcue.player.desktop import run_desktop
+    from manimcue.player.manifest import model_to_manifest
 
-        try:
-            code = run_desktop(
-                model_to_manifest(presentation_configs),
-                {
-                    "config": config.model_dump(),
-                    "start_paused": start_paused,
-                    "full_screen": full_screen,
-                    "skip_all": skip_all,
-                    "exit_after_last_slide": exit_after_last_slide,
-                    "hide_mouse": hide_mouse,
-                    "aspect_ratio": aspect_ratio,
-                    "start_at_scene_number": start_at_scene_number,
-                    "start_at_slide_number": start_at_slide_number,
-                    "screen_number": screen_number,
-                    "playback_rate": playback_rate,
-                    "next_terminates_loop": next_terminates_loop,
-                    "hide_info_window": hide_info_window,
-                    "info_window_screen_number": info_window_screen_number,
-                },
-            )
-        except ValueError as error:
-            raise click.UsageError(str(error)) from None
-        sys.exit(code)
-
-    from qtpy.QtCore import Qt
-    from qtpy.QtGui import QScreen
-
-    from ..qt_utils import qapp
-    from .player import Player
-
-    app = qapp()
-    app.setApplicationName("Manim Slides")
-
-    screens = app.screens()
-
-    def get_screen(number: int) -> QScreen | None:
-        try:
-            return screens[number]
-        except IndexError:
-            logger.error(
-                f"Invalid screen number {number}, "
-                f"allowed values are from 0 to {len(screens) - 1} (incl.)"
-            )
-            return None
-
-    should_hide_info_window = False
-
-    if hide_info_window is None:
-        should_hide_info_window = len(screens) == 1
-    elif hide_info_window == "always":
-        should_hide_info_window = True
-
-    if should_hide_info_window and info_window_screen_number is not None:
-        logger.warning(
-            f"Ignoring `--info-window-screen` because `--hide-info-window` is set to `{hide_info_window}`."
-        )
-
-    if screen_number is not None:
-        screen = get_screen(screen_number)
-    else:
-        screen = None
-
-    if info_window_screen_number is not None and not should_hide_info_window:
-        info_window_screen = get_screen(info_window_screen_number)
-    else:
-        info_window_screen = None
-
-    aspect_ratio_modes = {
-        "keep": Qt.AspectRatioMode.KeepAspectRatio,
-        "ignore": Qt.AspectRatioMode.IgnoreAspectRatio,
-    }
-
-    player = Player(
-        config,
-        presentation_configs,
-        start_paused=start_paused,
-        full_screen=full_screen,
-        skip_all=skip_all,
-        exit_after_last_slide=exit_after_last_slide,
-        hide_mouse=hide_mouse,
-        aspect_ratio_mode=aspect_ratio_modes[aspect_ratio],
-        presentation_index=start_at_scene_number,
-        slide_index=start_at_slide_number,
-        screen=screen,
-        playback_rate=playback_rate,
-        next_terminates_loop=next_terminates_loop,
-        hide_info_window=should_hide_info_window,
-        info_window_screen=info_window_screen,
-    )
-
-    player.show(screens)
-
-    signal.signal(signal.SIGINT, signal.SIG_DFL)
     try:
-        code = app.exec()
-    finally:
-        # F4 (D27): po pętli Qt timer warstw już nie tyka — końcowy odbiór procesów live.
-        player.live.shutdown()
+        code = run_desktop(
+            model_to_manifest(presentation_configs),
+            {
+                "config": config.model_dump(),
+                "start_paused": start_paused,
+                "full_screen": full_screen,
+                "skip_all": skip_all,
+                "exit_after_last_slide": exit_after_last_slide,
+                "hide_mouse": hide_mouse,
+                "aspect_ratio": aspect_ratio,
+                "start_at_scene_number": start_at_scene_number,
+                "start_at_slide_number": start_at_slide_number,
+                "screen_number": screen_number,
+                "playback_rate": playback_rate,
+                "next_terminates_loop": next_terminates_loop,
+                "hide_info_window": hide_info_window,
+                "info_window_screen_number": info_window_screen_number,
+            },
+        )
+    except ValueError as error:
+        raise click.UsageError(str(error)) from None
     sys.exit(code)

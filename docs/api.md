@@ -287,14 +287,13 @@ The player maps its configured keys after clicking a live panel, and Esc release
 Mouse controls in the player send `view orbit dx dy`, `view pan dx dy`, `view zoom steps`,
 and `view reset` to the worker.
 
-Both players map MMB to orbit, Shift+MMB to pan, and wheel to zoom. Touchpad alternatives
+The player maps MMB to orbit, Shift+MMB to pan, and wheel to zoom. Touchpad alternatives
 are Alt+LMB, Alt+Shift+LMB and Alt+RMB for orbit, pan and zoom respectively. Plain LMB
 drag has no camera action; LMB double-click resets to the last boundary. Focus must already
 belong to the clicked live container. Capture lasts until release, including outside the
 container, and is cancelled by focus/entry changes or a reservation. Multiple held buttons
 are ignored. Orbit/pan use logical `dx / width`, `dy / height`, with downward-positive y
-and no time multiplier. Alt+RMB sends `-20 * dy / height` zoom steps; Qt wheel uses
-`angleDelta.y / 120`, or `pixelDelta.y / 40` when angleDelta is zero. Positive steps zoom in
+and no time multiplier. Alt+RMB sends `-20 * dy / height` zoom steps. Positive steps zoom in
 using `0.9 ** steps`. Zero-size containers and Cairo views are no-ops.
 
 ImGui uses the opt-in `step <request_id> next|back` command. The worker checks the whole
@@ -304,8 +303,7 @@ sequence boundary when executing the queued step, and sends correlated
 the published boundary image, sends ACK, releases live focus and invokes the ordinary
 previous/next reducer once. It keeps at most one executing and one queued step. Status
 progress has a five-second watchdog; interruption has a fixed five-second deadline and
-boundary ACK a two-second deadline. Errors/timeouts never navigate. Qt continues to use
-the compatible next/back behavior and retains focus at boundaries.
+boundary ACK a two-second deadline. Errors/timeouts never navigate.
 
 Client: `uv run python -m manimcue.cue [options] command [command ...]`.
 Control lines are limited to 512 UTF-8 bytes and the worker queue to 128 operations.
@@ -336,7 +334,7 @@ key codes are rejected. `.manim-slides.toml` remains the configuration filename.
 for the complete default key table and SPEC.md for D17/D20/D27–D41 contracts.
 
 
-## ImGui player status (phase 10a)
+## ImGui desktop player
 
 Phase 10d tasks 1–5 add the presenter layout, notes math, lazy thumbnails and the controls
 above. Live pooling and N+1 prefetch are separate tasks and are not part of this delivery.
@@ -366,9 +364,8 @@ sessions can keep their socket, generation and monotonic counters; non-adjacent 
 start cold. Previous/V/R then use only the new local history. Info controls consume their
 clicks; keyboard actions in both windows continue through the shared router.
 
-Qt remains the default: `uv run --frozen manim-cue present Demo`.
-The experimental desktop backend is selectable with
-`uv run --frozen manim-cue present Demo --player imgui --show-info-window`.
+ImGui is the desktop player: `uv run --frozen manim-cue present Demo`.
+Use `--show-info-window` to show Info on a single monitor.
 The Windows and shared PC/Pyodide gates passed (commit ed012bb); desktop
 integration is under acceptance, not a performance or full parity claim.
 
@@ -376,7 +373,7 @@ The backend uses GLFW/OpenGL3 and separate main/Info viewports. Media decoding
 runs in supervised processes, while application code stays on one thread per
 process. Live panels reuse the existing transport and checkpoint history.
 Desktop audio is excluded: one warning is emitted per material with an audio
-track. Use Qt when audio is needed. The web backend is a later phase.
+track. Presentations play without sound. The web backend is a later phase.
 
 See `reports/REPORT-10a.md` for test evidence, remaining acceptance checks
 and network-dependent tests. Native window appearance,
@@ -384,7 +381,7 @@ DPI, focus, two-monitor use, vsync and performance still require acceptance
 with an unlocked screen. The existing ImGui experiment remains a separate PoC.
 
 
-Both desktop players warm two single-use live workers per engine used by the current
+The desktop player warms two single-use live workers per engine used by the current
 deck (ManimGL and/or CE Cairo). Idle workers import the backend without loading author
 code, allocating frame SHM or creating a scene/GPU context. Active and retiring workers
 share a deck-sized process budget with ImGui file decoders; a busy budget delays entry
@@ -397,5 +394,4 @@ code can therefore run before navigation, including its I/O effects. Only a comm
 normal next adopts this work; backward/reverse/replay navigation, jumps, deck/spec
 changes and failures discard it. Compatible adjacent live sessions take precedence.
 Info preview remains independent. Speculative frame buffers and copies are limited to
-128 MiB CPU+GPU; backend/scene RSS and VRAM are measured separately. Qt and web do not
-prefetch. The 0.5-second p95 target remains subject to windowed acceptance.
+128 MiB CPU+GPU; backend/scene RSS and VRAM are measured separately. The 0.5-second p95 target remains subject to windowed acceptance.

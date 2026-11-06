@@ -5,8 +5,6 @@ from pathlib import Path
 
 import pytest
 
-# Fork: upstream ustawia QT_API/QT_QPA_PLATFORM przez pytest-env; tutaj robi to tests/conftest.py.
-
 from manimcue.slides.config import PresentationConfig
 
 

@@ -223,7 +223,9 @@ def run():
         encoding="utf-8",
     )
     env = os.environ.copy()
-    env["PYTHONPATH"] = str(tmp_path)
+    env["PYTHONPATH"] = os.pathsep.join(
+        (str(Path(__file__).resolve().parents[1] / "src"), str(tmp_path))
+    )
     command = (
         [sys.executable, "-m", "manimcue.slides"]
         if module
@@ -323,27 +325,6 @@ def test_build_and_cue_errors(session, scene, cue):
     assert ("boom" if cue else "build_objects") in session.error
     assert session._shm is None
     assert session.state == "error"
-
-
-@pytest.mark.gpu
-def test_qt_receiver_uses_public_session_api(qtbot):
-    import importlib.util
-
-    path = Path(__file__).resolve().parents[1] / "examples" / "live_receiver.py"
-    module_spec = importlib.util.spec_from_file_location("f2_receiver", path)
-    module = importlib.util.module_from_spec(module_spec)
-    module_spec.loader.exec_module(module)
-    widget = module.Receiver(LiveSpec(SCENE_FILE, "LiveGLFirstFrame", 160, 90))
-    qtbot.addWidget(widget)
-    widget.show()
-    try:
-        qtbot.waitUntil(lambda: widget.session.state == "ready", timeout=30000)
-        assert widget.pixmap() is not None and not widget.pixmap().isNull()
-        assert widget.pixmap().size().width() == 160
-    finally:
-        widget.close()
-        qtbot.waitUntil(lambda: widget.stopped, timeout=5000)
-    assert not widget.isVisible()
 
 
 @pytest.mark.gpu

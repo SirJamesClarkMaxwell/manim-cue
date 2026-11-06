@@ -12,6 +12,6 @@ if ! command -v ffmpeg >/dev/null 2>&1; then
 fi
 uv run --frozen manim-cue render examples/orbit.py Orbit
 uv run --frozen manim-cue render examples/demo.py Demo
-echo "Ready: uv run manim-cue present Demo"
+echo "Ready (ImGui): uv run manim-cue present Demo"
 echo "Right/Left: slides; Space: pause; R: replay; V: reverse; F: fullscreen; H: mouse; S: state; Q: quit."
 echo "Click live to control it; Esc returns to slides. Info can use a second monitor; add --show-info-window on one monitor."

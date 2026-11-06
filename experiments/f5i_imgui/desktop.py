@@ -7,7 +7,6 @@ nie fizyczne odświeżenie monitora.
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -15,10 +14,45 @@ ROOT = HERE.parents[1]
 MEDIA = ROOT / ".tmp" / "f5i-media"
 
 
+def make_video(directory, name, resolution, base=False):
+    """CE: czerwony znacznik na starcie, potem ruch i zielony znacznik."""
+    from manim import GREEN, RED, Scene, Square, UpdateFromAlphaFunc, linear, tempconfig
+
+    class Marker(Scene):
+        def construct(self):
+            marker = Square(side_length=1).set_fill(RED, 1).set_stroke(width=0)
+            y = 2.7 if base else 0
+            self.add(marker.move_to((-4, y, 0)))
+            self.play(
+                UpdateFromAlphaFunc(
+                    marker,
+                    lambda obj, alpha: obj.move_to((-4 + 8 * alpha, y, 0)).set_fill(
+                        RED if alpha == 0 else GREEN, 1
+                    ),
+                ),
+                run_time=2,
+                rate_func=linear,
+            )
+
+    with tempconfig(
+        {
+            "pixel_width": resolution[0],
+            "pixel_height": resolution[1],
+            "frame_rate": 60,
+            "media_dir": str(directory / name),
+            "output_file": name,
+            "disable_caching": True,
+            "verbosity": "ERROR",
+            "progress_bar": "none",
+        }
+    ):
+        scene = Marker()
+        scene.render()
+        return Path(scene.renderer.file_writer.movie_file_path)
+
+
 def media(resolution):
-    """Te same syntetyczne filmy CE co `examples/measure_clips.py`, renderowane raz do `.tmp`."""
-    sys.path.insert(0, str(ROOT / "examples"))
-    from measure_clips import make_video
+    """Syntetyczne filmy CE renderowane raz do `.tmp`."""
 
     folder = MEDIA / f"{resolution[0]}x{resolution[1]}"
     folder.mkdir(parents=True, exist_ok=True)

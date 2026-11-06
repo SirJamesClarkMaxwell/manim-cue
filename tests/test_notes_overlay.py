@@ -190,18 +190,13 @@ def test_present_configs_and_manifest(tmp_path, dedent):
     assert slide["notes"] == "  nakładka\n    bez dedentu"
 
 
-@pytest.mark.parametrize("player", ["qt", "imgui"])
 @pytest.mark.parametrize("count", [1, 2, None])
-def test_present_both_players(tmp_path, monkeypatch, player, count):
-    from unittest.mock import MagicMock
-
+def test_present_overlay(tmp_path, monkeypatch, count):
     from click.testing import CliRunner
     from PIL import Image
 
     import manimcue.media
     import manimcue.player.desktop
-    import manimcue.slides.present.player as qt_player
-    from manimcue.slides import qt_utils
     from manimcue.slides.present import present
 
     image = tmp_path / "image.png"
@@ -233,30 +228,17 @@ def test_present_both_players(tmp_path, monkeypatch, player, count):
     monkeypatch.setattr(
         manimcue.player.desktop, "run_desktop", lambda manifest, options: seen.append(manifest) or 0
     )
-    app = MagicMock()
-    app.screens.return_value = []
-    app.exec.return_value = 0
-    monkeypatch.setattr(qt_utils, "qapp", lambda: app)
-    monkeypatch.setattr(
-        qt_player, "Player", lambda config, configs, **kwargs: seen.append(configs) or MagicMock()
-    )
-    monkeypatch.setattr("signal.signal", lambda *args: None)
-    result = CliRunner().invoke(
-        present, ["--folder", str(tmp_path), "--player", player, "Demo", "Demo"]
-    )
+    result = CliRunner().invoke(present, ["--folder", str(tmp_path), "Demo", "Demo"])
     assert result.exit_code == 0, (result.output, result.exception)
     expected = "  edycja" if count == 1 else "  render"
-    if player == "imgui":
-        presentations = seen[0]["presentations"]
-        assert (
-            presentations[0]["notes_file"]
-            == presentations[1]["notes_file"]
-            == notes.canonical_path(path)
-        )
-        assert presentations[0]["slides"][0]["rendered_notes"] == "  render"
-        assert presentations[0]["slides"][0]["notes"] == expected
-    else:
-        assert [config.slides[0].notes for config in seen[0]] == [expected, expected]
+    presentations = seen[0]["presentations"]
+    assert (
+        presentations[0]["notes_file"]
+        == presentations[1]["notes_file"]
+        == notes.canonical_path(path)
+    )
+    assert presentations[0]["slides"][0]["rendered_notes"] == "  render"
+    assert presentations[0]["slides"][0]["notes"] == expected
 
 
 @pytest.mark.parametrize(

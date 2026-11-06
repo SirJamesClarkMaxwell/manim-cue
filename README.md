@@ -101,8 +101,7 @@ Clicking elsewhere also ends editing. Read-only and suspended overlays prevent a
   Ctrl+Alt (Windows AltGr) does not activate these shortcuts.
 
 Edits are stored in `<folder>/<Scene>.notes.md` beside the deck (`slides` by default),
-so rendering the scene again preserves them. Qt reads the same overlay, without an
-editor. Scene code and deck JSON stay unchanged. The UTF-8 file has this format:
+so rendering the scene again preserves them. Scene code and deck JSON stay unchanged. The UTF-8 file has this format:
 
 ```markdown
 <!-- manim-cue notes slides=2 -->
@@ -142,7 +141,7 @@ an entry cue; a compatible adjacent session may stay alive. Earlier history is d
 With ImGui live focus, a physical Right at the end of the **whole sequence**, or Left at
 its beginning, returns focus and invokes the usual slide action after the boundary image
 is acknowledged. Held-key repeat never advances through this boundary. Pause, loops,
-reverse and end-of-deck rules still apply. Qt keeps live focus at sequence boundaries.
+reverse and end-of-deck rules still apply.
 
 ## Live Cairo panels
 
@@ -172,10 +171,10 @@ without simulating the skipped time of independent updaters. Live keeps running 
 the base and clips are paused. Empty background and letterbox bars preserve alpha;
 arbitrary translucent content follows upstream Cairo blending.
 
-For a standalone window test:
+Try the CE panel in the demo:
 
 ```bash
-uv run --frozen python examples/live_receiver.py examples/live_panel_ce.py Panel --engine ce-cairo
+uv run --frozen manim-cue present Demo --show-info-window
 ```
 
 ## Author a deck
@@ -232,7 +231,7 @@ printed on startup. The client also accepts `--port`. Embedded live workers use 
 
 ## How it works
 
-The player composites the base and ordered layers in one Qt scene shared by the main and
+The player composites the base and ordered layers with ImGui/OpenGL in the main and
 current Info views. Each live panel runs ManimGL or CE Cairo in a separate process, with one application
 thread per process. RGBA frames cross shared memory, while TCP carries cue commands and
 status. Adjacent slides with the same compatible `session_id` reuse a live process and its
@@ -270,9 +269,6 @@ timeout stops the uncertain worker and lets the base/clips continue. A persisten
 | `demo.py` | Eleven-slide tour: loops, live 2D/3D, clip motion, SceneView, GL/CE checkpoints, transparency |
 | `live_panel.py` | Interactive 2D presets and 3D camera panel |
 | `live_three.py` | Deterministic entry cue for the three-source demonstration |
-| `live_receiver.py` | Shared-memory live receiver demonstration |
-| `measure_live.py` | Live pipeline timing measurements |
-| `measure_player.py` | Player transition measurements |
 
 Run `uv run pytest` (or `uv run --frozen pytest -q -p no:cacheprovider`). GL tests require a
 working OpenGL driver; window interaction and two-monitor behavior need a human trial.
@@ -304,11 +300,10 @@ name remain compatible. Architectural decisions are in [SPEC.md](SPEC.md), imple
 contracts in [PLAN.md](PLAN.md), and reviews in [REVIEW-LOG.md](REVIEW-LOG.md) (all in Polish).
 
 
-## ImGui player status (phase 10a)
+## ImGui desktop player
 
-Qt remains the default: `uv run --frozen manim-cue present Demo`.
-The experimental desktop backend is selectable with
-`uv run --frozen manim-cue present Demo --player imgui --show-info-window`.
+ImGui is the desktop player: `uv run --frozen manim-cue present Demo`.
+Use `--show-info-window` to show Info on a single monitor.
 The Windows and shared PC/Pyodide gates passed (commit ed012bb); desktop
 integration is under acceptance, not a performance or full parity claim.
 
@@ -316,7 +311,7 @@ The backend uses GLFW/OpenGL3 and separate main/Info viewports. Media decoding
 runs in supervised processes, while application code stays on one thread per
 process. Live panels reuse the existing transport and checkpoint history.
 Desktop audio is excluded: one warning is emitted per material with an audio
-track. Use Qt when audio is needed. The web backend is a later phase.
+track. Presentations play without sound. The web backend is a later phase.
 
 See `reports/REPORT-10a.md` for test evidence, remaining acceptance checks
 and network-dependent tests. Native window appearance,
@@ -324,7 +319,7 @@ DPI, focus, two-monitor use, vsync and performance still require acceptance
 with an unlocked screen. The existing ImGui experiment remains a separate PoC.
 
 
-Both desktop players warm two single-use live workers per engine used by the current
+The desktop player warms two single-use live workers per engine used by the current
 deck (ManimGL and/or CE Cairo). Idle workers import the backend without loading author
 code, allocating frame SHM or creating a scene/GPU context. Active and retiring workers
 share a deck-sized process budget with ImGui file decoders; a busy budget delays entry
@@ -337,7 +332,7 @@ code can therefore run before navigation, including its I/O effects. Only a comm
 normal next adopts this work; backward/reverse/replay navigation, jumps, deck/spec
 changes and failures discard it. Compatible adjacent live sessions take precedence.
 Info preview remains independent. Speculative frame buffers and copies are limited to
-128 MiB CPU+GPU; backend/scene RSS and VRAM are measured separately. Qt and web do not
+128 MiB CPU+GPU; backend/scene RSS and VRAM are measured separately. The web player does not
 prefetch. The 0.5-second p95 target remains subject to windowed acceptance.
 
 ## Author, credits and license

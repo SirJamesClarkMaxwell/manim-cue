@@ -22,8 +22,16 @@ def write_manim_config(directory: Path) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def temporary_manim_config(tmp_path):
+def temporary_manim_config(tmp_path, monkeypatch, request):
     write_manim_config(tmp_path)
+    # Spawn dziedziczy cwd, ale nie konfigurację singletonu ManimGL z procesu pytesta.
+    if request.node.path.stem.startswith("test_live") or request.node.path.stem in (
+        "test_imgui_live_checkpoint",
+        "test_imgui_prefetch",
+        "test_presenter_state",
+        "test_preview_alpha_border",
+    ):
+        monkeypatch.chdir(tmp_path)
 
 
 # Powtórzenia wytrzymałościowe z kryteriów odbioru i renderujące wideo testy upstreamu
@@ -34,20 +42,24 @@ SLOW = (
     "test_thirty_restore_trials",
     "test_rapid_twenty_roundtrips",
     "test_twenty_restarts",
-    "test_three_scene_one_click_ten_trials",
+    "test_ten_common_starts_base_clip_live",
 )
 
 
 def pytest_collection_modifyitems(config, items):
     for item in items:
+        if (
+            item.name.startswith("test_d48_window_measurement")
+            and not Path(os.environ.get("MANIMCUE_D48_DECK", "slides/Demo.json")).is_file()
+        ):
+            item.add_marker(
+                pytest.mark.skip(
+                    reason="Pomiar D48 wymaga wyrenderowanego decku MANIMCUE_D48_DECK i odblokowanego ekranu (próba Claude)"
+                )
+            )
         if item.name.startswith(SLOW) or item.path == ROOT / "tests" / "slides" / "test_slide.py":
             item.add_marker(pytest.mark.slow)
 
-
-# Qt bez ekranu, zanim cokolwiek zaimportuje qtpy. Nie daje kontekstu GL — ten manimgl tworzy
-# sam (standalone ModernGL); testy z prawdziwym GL mają znacznik `gpu`.
-os.environ.setdefault("QT_API", "pyside6")
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 # manimgl przy imporcie parsuje sys.argv własnym argparse (manimlib/config.py, parse_cli)
 # i kończy proces na każdej nieznanej mu opcji pytesta (-x, -k, --ignore...). Upstream
