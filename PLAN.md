@@ -2425,6 +2425,10 @@ jeśli rozmiar tego wymaga), testy w `../manim-sceneview/tests/`, README pakietu
 **Budżet (runda 34):** 20 h (bramka 4, CE 5, GL 5, testy 5, dokumentacja 1), stop 40 h;
 ponowna estymacja po bramce.
 
+**Wynik (2026-11-06):** zaliczone — kryteria 1–12 w CE i GL (50 passed), `manim-sceneview`
+`ae30c73` na GitHubie. Odstępstwo: lokalny zaczep `f_trace` na ramce `render`/`run` zamyka
+dziecko po wyjątku gospodarza (≈3% czasu CE). Szczegóły `reports/REPORT-11c.md`.
+
 ### 11d — pakowanie i wydanie (D51)
 
 1. Metadane obu pakietów: `license = "MIT"` (PEP 639, `hatchling>=1.26`) i `license-files`

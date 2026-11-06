@@ -208,3 +208,52 @@ przerwanie): PASS. **Werdykt: wykonalne bez łatania Manima; droga gpu.**
 **Odstępstwo od D52 do rozstrzygnięcia w 11c:** PoC wymaga gospodarza dziedziczącego po
 `ChildHost` (haki `run`/`tear_down`/`remove` i lista `child_views`). D52 zakłada zwykłą scenę
 gospodarza — patrz PLAN 11c.
+
+## Implementacja 11c w `manim-sceneview` (2026-11-06)
+
+Codex (24 min, worktree `f11c-childview`), przegląd, uruchomienie i commit Claude:
+`manim-sceneview` `ae30c73` na `main`, wypchnięte na GitHub.
+
+**Pliki:** `src/manimsceneview/child_view.py` (fabryka `ChildView(host, child_class, *,
+height=4.0)`, `ChildState` — właściciel greenleta, osobne stany `random`/`numpy.random`,
+rejestracja na gospodarzu), `_child_ce.py` (kamera Cairo dziecka → `ImageMobject` o stałej
+tożsamości, krok `1/fps` gospodarza, cache CE wyłączony z jednym ostrzeżeniem i przywracany
+po renderze), `_child_gl.py` (droga gpu z bramki: `SharedCamera` z własnym FBO w kontekście
+gospodarza, tekstura próbkowana bez odczytu CPU, przywracanie FBO/viewport/blend/depth;
+bez `ChildHost`), testy `tests/test_child_view.py` + `tests/scenes/child_view_{cases,ce,gl}.py`,
+`benchmarks/child_view.py`, sekcja ChildView w README (EN).
+
+**Punkty zaczepienia (CE i GL tak samo):** gospodarz to zwykła `Scene`. ChildView owija na
+instancji `add`, `remove`, `tear_down` oraz przyszłe `render`/`run` (wywołując oryginały,
+także nadpisane w podklasie). Odstępstwo ponad rozstrzygnięcie API: CE `Scene.render` i GL
+`Scene.run` pomijają `tear_down` przy wyjątku gospodarza, a trwającego renderu nie da się
+owinąć — `watch_render_exit` ustawia lokalny `f_trace` tylko na ramce `render`/`run`
+(zdarzenie `return`, bez zdarzeń linii) i łańcuchuje wcześniejszy tracer; cProfile nietknięty
+(osobny test). Koszt zmierzony przez Claude: CE 720p30 5 s gospodarz 3,10 s z zaczepem wobec
+2,99 s bez (≈3%). Manim niełatany.
+
+**Wyniki (Claude, RTX 4060, CPython 3.13, CE 0.22.1, GL 1.7.2):** `pytest -q -ra` —
+**50 passed** (36 ChildView: kryteria 1–10 i 12 osobno CE i GL, 7 przypadków cyklu życia na
+silnik, walidacja fabryki, zachowanie trace/profilera; 14 SceneView); ruff check/format czyste.
+Przykład z README wyrenderowany natywnie w CE i GL — klatki zgodne (ruch kwadratu, skala
+i przesunięcie widoku, przezroczystość).
+
+| Kryterium | CE | GL |
+|---|---|---|
+| 1 kroki bez plików | 44 = 15 × 2,93 s | 87 = 30 × 2,9 s |
+| 2 piksele przy ruchu gospodarza | <4 px | <4 px |
+| 3 ramka, przezroczystość | PASS | PASS |
+| 4 `wait_until` | 2,533 s dla progu 2,5 (±1/15) | 2,533 s (±1/30) |
+| 5 zegar, `dt`, brak podwójnego kroku | PASS | PASS |
+| 6 RNG | PASS | PASS |
+| 7 cykl życia (setup/construct/tear_down/remove/interrupt/unfinished/host_error) | 7 PASS | 7 PASS + zwolnione tekstury/FBO |
+| 8 `host.wait()` i obraz końcowy | PASS | PASS |
+| 9 kamera z konfiguracji dziecka | PASS | PASS |
+| 10 cache | wyłączony, 1 ostrzeżenie, brak cache hit | n/d (brak cache CE), brak cache hit |
+| 11 pomiar 720p30 5 s, 20 mobjectów: gospodarz / samo dziecko | 3,86 / 1,52 s | 2,38 / 2,23 s |
+| 12 README | PASS | PASS |
+
+**Ograniczenia (README):** kooperacja na jednym wątku; stała kamera dziecka (bez
+`MovingCameraScene`, `ThreeDScene`, ruchu ramki GL); bez dźwięku, sekcji i zagnieżdżania;
+CE renderuje dziecko w początkowej rozdzielczości widoku; GL związany z API 1.7.2.
+Okna interaktywnego (`manimgl` bez `-w`) nie sprawdzano.
