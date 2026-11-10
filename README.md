@@ -9,12 +9,24 @@ by Jérome Eertmans, which inspired the project and provided its initial code (s
 or manimgl, then present them with notes, an animated next-slide preview and interactive
 live panels.
 
+manim-cue comes with **[manim-sceneview](https://github.com/SirJamesClarkMaxwell/manim-sceneview)**,
+a separate package by the same author that turns Manim scenes into mobjects: `SceneView` plays
+a rendered video inside a scene, `ChildView` runs another scene live inside it. Installing
+manim-cue installs manim-sceneview as well; manim-sceneview also works on its own in any Manim
+project.
+
 ## Install
 
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and git. This installs the
+`manim-cue` command together with Python 3.13, Manim CE 0.22, manimgl 1.7 and manim-sceneview:
+
 ```bash
-pip install manim-cue        # or: uv tool install manim-cue
+uv tool install --python 3.13 git+https://github.com/SirJamesClarkMaxwell/manim-cue
 manim-cue --help
 ```
+
+Update later with `uv tool upgrade manim-cue`. Without uv, install into a Python 3.13
+virtual environment with `pip install git+https://github.com/SirJamesClarkMaxwell/manim-cue`.
 
 Requirements:
 
@@ -27,27 +39,104 @@ Requirements:
 
 Tested with CPython 3.13 on Windows 11. Other systems and newer Python versions are untested.
 
-## Try from the repository
+## Quick start
 
-From the cloned repository, run `powershell -ExecutionPolicy Bypass -File scripts/setup.ps1`
-on Windows, or `bash scripts/setup.sh` on Linux/macOS. The scripts install uv if missing
-(uv downloads Python 3.13 if needed), run `uv sync` and render Orbit followed by Demo.
-Initial installation needs internet access. They warn if ffmpeg is missing from PATH.
+Save this as `hello.py`:
 
-Manual setup, with [uv](https://docs.astral.sh/uv/) already installed. Until both packages are
-on PyPI, `uv sync` needs a clone of
-[manim-sceneview](https://github.com/SirJamesClarkMaxwell/manim-sceneview) next to this repository
-(`../manim-sceneview`):
+```python
+from manim import Circle, GrowFromCenter, Square, Transform
+from manimcue.slides import Slide
+
+
+class Hello(Slide):
+    def construct(self):
+        circle = Circle()
+        self.play(GrowFromCenter(circle))
+        self.next_slide(notes="The circle becomes a **square**.")
+        self.play(Transform(circle, Square()))
+```
+
+Render it, then present it:
 
 ```bash
+manim-cue render hello.py Hello
+manim-cue present Hello
+```
+
+Right/Left change slides and Q quits (all keys are listed under [Presenting](#presenting)).
+Each `self.next_slide()` starts a new slide; `notes` appear in the presenter's Info window.
+Rendered decks go into `slides/`.
+
+For manimgl, import from `manimlib` instead of `manim` and add `--GL` right after `render`:
+`manim-cue render --GL hello.py Hello`. The `Slide` class is the same for both engines.
+
+## Embed scenes in slides
+
+manim-cue and manim-sceneview work together: a slide is an ordinary Manim scene, so it can hold
+a `ChildView` (another scene running live) or a `SceneView` (a video playing as a mobject).
+Save this as `talk.py` next to `hello.py`:
+
+```python
+from manim import LEFT, PI, RED, RIGHT, Rotate, Scene, Square
+from manimcue.slides import Slide, slide_file
+from manimsceneview import ChildView, SceneView
+
+
+class Spinner(Scene):
+    """An ordinary scene; ChildView runs it live inside a slide."""
+
+    def construct(self):
+        square = Square(color=RED, fill_opacity=1)
+        self.add(square)
+        self.play(Rotate(square, PI), run_time=2)
+
+
+class Talk(Slide):
+    def construct(self):
+        live = ChildView(self, Spinner, height=3).to_edge(LEFT)
+        self.add(live)
+        self.wait(2)
+
+        self.next_slide(notes="A clip of the first Hello slide, playing inside this slide.")
+        clip = SceneView(self, slide_file("slides/Hello.json", 0), height=3, loop=True)
+        self.add(clip.to_edge(RIGHT))
+        self.play(clip.animate.scale(1.3), run_time=2)
+```
+
+```bash
+manim-cue render hello.py Hello   # Talk plays a clip of this deck
+manim-cue render talk.py Talk
+manim-cue present Talk
+```
+
+- `ChildView(self, SceneClass, height=...)` runs an ordinary scene inside the slide, one slide
+  frame at a time; move, scale or fade it like any other mobject.
+- `SceneView(self, video, height=..., loop=...)` plays a video file inside the slide. Use
+  `slide_file("slides/Hello.json", 0)` for slide 1 of another rendered deck, or any MP4 path.
+- For manimgl, change the `manim` import to `manimlib` and render with `--GL`; the child scene
+  must use the same engine as the slide.
+- Full API and limitations: [manim-sceneview README](https://github.com/SirJamesClarkMaxwell/manim-sceneview#readme).
+
+## Try the demo deck
+
+The repository has an eleven-slide demo with live panels and video layers. Clone it and run
+`powershell -ExecutionPolicy Bypass -File scripts/setup.ps1` on Windows, or
+`bash scripts/setup.sh` on Linux/macOS. The scripts install uv if missing, run `uv sync`
+and render Orbit followed by Demo. Or, with uv already installed:
+
+```bash
+git clone https://github.com/SirJamesClarkMaxwell/manim-cue
+cd manim-cue
 uv sync
-uv run --frozen manim-cue render examples/orbit.py Orbit
-uv run --frozen manim-cue render examples/demo.py Demo
+uv run manim-cue render examples/orbit.py Orbit
+uv run manim-cue render examples/demo.py Demo
 uv run manim-cue present Demo
 ```
 
-Rendered decks go into `slides/`. To render with manimgl, add `--GL` immediately after
-`render`; render Orbit before Demo with the same engine.
+To render with manimgl, add `--GL` immediately after `render`; render Orbit before Demo with
+the same engine.
+
+## Presenting
 
 | Key or action | Player behavior |
 | --- | --- |

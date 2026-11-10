@@ -25,8 +25,9 @@ classifiers = [
     "Topic :: Multimedia :: Video",
 ]
 dependencies = [
-    # SceneView i ChildView (D51): osobny pakiet, w rozwoju klon obok (tool.uv.sources).
-    "manim-sceneview[ce,gl]>=0.1,<0.2",
+    # SceneView i ChildView (D51): osobny pakiet z GitHuba (PyPI wstrzymane 2026-11-08).
+    # Przy powrocie na PyPI: "manim-sceneview[ce,gl]>=0.1,<0.2" i bez allow-direct-references.
+    "manim-sceneview[ce,gl] @ git+https://github.com/SirJamesClarkMaxwell/manim-sceneview@main",
     "manimgl>=1.7.2",
     # manimgl -> pydub -> audioop, a audioop wypadl ze stdlib w Pythonie 3.13 (PEP 594).
     # Bez tego backportu import manimlib pada na ModuleNotFoundError: No module named 'audioop'.
@@ -100,17 +101,16 @@ filterwarnings = [
     'ignore:invalid escape sequence.*:SyntaxWarning',
 ]
 
+[tool.hatch.metadata]
+# Zależność manim-sceneview z GitHuba (PEP 508 direct reference).
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/manimcue"]
 
 [tool.hatch.build.targets.sdist]
 # Jawna lista: bez reports/, experiments/, videos/, media/, slides/, .tmp/ (11d).
 include = ["/src/manimcue", "/README.md", "/LICENSE", "/pyproject.toml"]
-
-[tool.uv.sources]
-# Rozwój: klon github.com/SirJamesClarkMaxwell/manim-sceneview obok tego repo.
-# Usunąć przed wydaniem manim-cue (11d) — wtedy wersja z PyPI.
-manim-sceneview = { path = "../manim-sceneview", editable = true }
 
 [tool.ruff]
 line-length = 100

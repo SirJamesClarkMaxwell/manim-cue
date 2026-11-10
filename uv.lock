@@ -951,7 +951,7 @@ requires-dist = [
     { name = "jinja2", specifier = ">=3.1.2" },
     { name = "lxml", specifier = ">=4.9.2" },
     { name = "manim", specifier = ">=0.22,<0.23" },
-    { name = "manim-sceneview", extras = ["ce", "gl"], editable = "../manim-sceneview" },
+    { name = "manim-sceneview", extras = ["ce", "gl"], git = "https://github.com/SirJamesClarkMaxwell/manim-sceneview?rev=main" },
     { name = "manimgl", specifier = ">=1.7.2" },
     { name = "numpy", specifier = ">=1.19" },
     { name = "pillow", specifier = ">=9.5.0,<13" },
@@ -977,7 +977,7 @@ dev = [
 [[package]]
 name = "manim-sceneview"
 version = "0.1.0"
-source = { editable = "../manim-sceneview" }
+source = { git = "https://github.com/SirJamesClarkMaxwell/manim-sceneview?rev=main#d7f5c2a6f56217e284f6473836e56d9f996986ac" }
 dependencies = [
     { name = "av" },
     { name = "greenlet" },
@@ -994,26 +994,6 @@ gl = [
     { name = "audioop-lts" },
     { name = "manimgl" },
     { name = "setuptools" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "audioop-lts", marker = "python_full_version >= '3.13' and extra == 'gl'", specifier = ">=0.2" },
-    { name = "av", specifier = ">=9.0.0" },
-    { name = "greenlet", specifier = ">=3.0" },
-    { name = "manim", marker = "extra == 'ce'", specifier = ">=0.22,<0.23" },
-    { name = "manimgl", marker = "extra == 'gl'", specifier = ">=1.7.2,<1.8" },
-    { name = "numpy", specifier = ">=1.19" },
-    { name = "pillow", specifier = ">=9.5.0" },
-    { name = "pillow", marker = "extra == 'ce'", specifier = "<13" },
-    { name = "setuptools", marker = "extra == 'gl'", specifier = "<80.10.2" },
-]
-provides-extras = ["ce", "gl"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pytest", specifier = ">=8.4" },
-    { name = "ruff", specifier = ">=0.13" },
 ]
 
 [[package]]

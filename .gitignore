@@ -22,3 +22,6 @@ images/
 dist/
 build/
 *.egg-info/
+
+# stan okien playera ImGui (HelloImGui zapisuje w katalogu roboczym)
+imgui.ini
