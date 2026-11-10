@@ -72,6 +72,17 @@ For manimgl, import from `manimlib` instead of `manim` and add `--GL` right afte
 
 ## Embed scenes in slides
 
+For a complete example for both engines, see [examples/embed.py](examples/embed.py).
+Its three-slide `Embed` deck uses one slider to control two live child scenes,
+then moves and scales their views while changing the slider. Each movement has
+presenter notes.
+
+```bash
+uv run manim-cue render examples/embed.py Embed
+uv run manim-cue render --GL examples/embed.py Embed
+uv run manim-cue present Embed
+```
+
 manim-cue and manim-sceneview work together: a slide is an ordinary Manim scene, so it can hold
 a `ChildView` (another scene running live) or a `SceneView` (a video playing as a mobject).
 Save this as `talk.py` next to `hello.py`:
@@ -110,7 +121,7 @@ manim-cue present Talk
 ```
 
 - `ChildView(self, SceneClass, height=...)` runs an ordinary scene inside the slide, one slide
-  frame at a time; move, scale or fade it like any other mobject.
+  frame at a time; move and scale it like any other mobject.
 - `SceneView(self, video, height=..., loop=...)` plays a video file inside the slide. Use
   `slide_file("slides/Hello.json", 0)` for slide 1 of another rendered deck, or any MP4 path.
 - For manimgl, change the `manim` import to `manimlib` and render with `--GL`; the child scene

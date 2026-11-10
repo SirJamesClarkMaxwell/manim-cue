@@ -581,6 +581,8 @@ class TestSlide:
                 assert self._current_animation == 0
                 self.wait(0.1)
                 assert self._current_animation == 1
+                self.wait(0)
+                assert self._current_animation == 1
                 self.next_slide()
                 self.wait_until(lambda: True, max_time=0.1)
                 assert self._current_animation == 2
@@ -783,3 +785,88 @@ class TestSlide:
 
                 with pytest.raises(KeyError):
                     self.remove_from_canvas("text")
+
+@pytest.mark.parametrize("duration", [0, 0.4, "until"])
+@pytest.mark.parametrize("start", [None, 1, 2])
+def test_gl_wait_segments(duration, start):
+    import av
+    from manimlib import RIGHT as GLRIGHT
+    from manimlib import Dot as GLDot
+    from manimlib import linear as gl_linear
+
+    class WaitSegments(GLSlide):
+        def construct(self):
+            dot = GLDot()
+            self.add(dot)
+            self.play(dot.animate.shift(GLRIGHT), run_time=0.4, rate_func=gl_linear)
+            if duration == "until":
+                self.wait_until(lambda: True, max_time=0.4)
+            else:
+                self.wait(duration)
+            self.next_slide()
+            self.play(dot.animate.shift(GLRIGHT), run_time=0.4, rate_func=gl_linear)
+
+    with tmp_cwd():
+        WaitSegments(camera_config={"resolution": (320, 180), "fps": 10},
+                     file_writer_config={"write_to_movie": True, "quiet": True},
+                     start_at_animation_number=start).run()
+        config = PresentationConfig.from_file(Path("slides/WaitSegments.json"))
+        counts = []
+        for slide in config.slides:
+            with av.open(str(slide.file)) as container:
+                counts.append(sum(1 for _ in container.decode(video=0)))
+        wait_frames = 1 if duration == "until" else round(duration * 10)
+        first = (4 if start is None else 0) + (wait_frames if start != 2 else 0)
+        assert counts == ([first] if first else []) + [4], counts
+
+
+def test_gl_skipped_wait_and_play_do_not_count():
+    from manimlib import RIGHT as GLRIGHT
+    from manimlib import Dot as GLDot
+
+    scene = GLSlide(skip_animations=True)
+    dot = GLDot()
+    scene.add(dot)
+    scene.play(dot.animate.shift(GLRIGHT), run_time=0.1)
+    scene.wait(0)
+    scene.wait(0.1)
+    scene.wait_until(lambda: True, max_time=0.1)
+    assert scene._current_animation == 0
+    assert scene.num_plays == 4
+
+@pytest.mark.parametrize("renderer", ["--CE", "--GL"])
+def test_embed_example(renderer, manimgl_config):
+    from itertools import pairwise
+
+    import av
+    import numpy as np
+
+    scene_file = Path(__file__).resolve().parents[2] / "examples" / "embed.py"
+    runner = CliRunner()
+    with runner.isolated_filesystem() as directory:
+        shutil.copy(manimgl_config, directory)
+        result = runner.invoke(render, [renderer, str(scene_file), "Embed", "-ql"])
+        assert result.exit_code == 0, result.output
+        deck = PresentationConfig.from_file(Path("slides/Embed.json"))
+        assert len(deck.slides) == 3
+        assert [slide.notes for slide in deck.slides] == [
+            "One slider changes the wave frequency and the square angle.",
+            "Move the slider back; both live scenes respond together.",
+            "The views are mobjects: move and scale them while changing k.",
+        ]
+        clips = []
+        for slide in deck.slides:
+            with av.open(str(slide.file)) as container:
+                clips.append([frame.to_ndarray(format="rgb24") for frame in container.decode(video=0)])
+        assert all(clips)
+        height, width = clips[0][0].shape[:2]
+        region = np.s_[round(height * 0.15):round(height * 0.7),
+                       round(width * 0.1):round(width * 0.9)]
+        changes = [float(np.abs(frames[0][region].astype(float) - frames[-1][region]).mean())
+                   for frames in clips]
+        assert min(changes) > 0.1, changes
+        boundaries = [float(np.abs(a[-1].astype(float) - b[0]).mean())
+                      for a, b in pairwise(clips)]
+        assert max(boundaries) < 1, boundaries
+        print(f"{renderer}: slides={len(clips)}, frames={[len(c) for c in clips]}, "
+              f"changes={changes}, boundaries={boundaries}")

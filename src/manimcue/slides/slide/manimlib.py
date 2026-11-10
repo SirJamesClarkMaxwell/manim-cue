@@ -60,18 +60,27 @@ class Slide(BaseSlide, Scene):
 
     @property
     def _start_at_animation_number(self) -> int | None:
-        return self.start_at_animation_number
+        # GL liczy zapisane segmenty, więc pominięty prefiks nie wymaga odjęcia offsetu.
+        return None
 
-    def wait(self, *args: Any, **kwargs: Any) -> None:
-        """
-        Overload 'self.wait' and increment animation count.
+    def play(self, *args: Any, **kwargs: Any) -> None:
+        start = self.time
+        Scene.play(self, *args, **kwargs)
+        if not self.skip_animations and self.time > start:
+            self._current_animation += 1
 
-        manim-cue: ManimGL's wait does not go through 'self.play', but it still
-        writes its own partial movie file, so it must count as an animation.
-        Without this, slides after a wait use the wrong files.
-        """
-        super().wait(*args, **kwargs)
-        self._current_animation += 1
+    def wait(self, duration: float | None = None, *args: Any, **kwargs: Any) -> None:
+        """Licz tylko niepuste segmenty, tak samo jak GL play."""
+        if duration is not None and duration <= 0:
+            # Natywne wait(0) otwiera pusty MP4; zachowujemy wyłącznie indeks silnika.
+            self.update_skipping_status()
+            self.update_mobjects(0)
+            self.num_plays += 1
+            return
+        start = self.time
+        super().wait(duration, *args, **kwargs)
+        if not self.skip_animations and self.time > start:
+            self._current_animation += 1
 
     def run(self, *args: Any, **kwargs: Any) -> None:
         """MANIMGL renderer."""
