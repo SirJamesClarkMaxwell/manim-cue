@@ -2461,6 +2461,75 @@ dziecko po wyjątku gospodarza (≈3% czasu CE). Szczegóły `reports/REPORT-11c
    smoke 5a–c.
 7. PyPI: **tylko po jawnej zgodzie prelegenta**, z jego tokenem (poza repo). Potem tag `v0.1.0`.
 
+**Decyzja prelegenta (2026-11-08): PyPI i TestPyPI wstrzymane.** Wydanie przez GitHub, gałęzie
+`main` obu repo. `manim-cue` zależy od `manim-sceneview[ce,gl] @ git+…manim-sceneview@main`
+(hatch `allow-direct-references`), bez `tool.uv.sources`; instalacja
+`uv tool install --python 3.13 git+https://github.com/SirJamesClarkMaxwell/manim-cue`.
+README obu pakietów: instalacja z GitHuba, quick start, sekcja „Embed scenes in slides”.
+Przy okazji przykładów README naprawione dwa błędy forka (także w manim-slides 5.7.0): GL `wait`
+nie liczył się jako animacja (przesunięte granice slajdów), a slajd z plików `uncached_*` CE
+był brany z cache (stary obraz po ponownym renderze z ChildView). Kroki 6–7 wracają na decyzję
+prelegenta; wtedy zależność znów wersyjna.
+
+**8. Przykłady (decyzja prelegenta 2026-11-10, kontrakt po rundzie 35).** Pokazać, że
+osadzona scena jest zwykłym mobjectem i że jeden suwak gospodarza steruje kilkoma osadzonymi
+scenami — w CE i w GL.
+- **8.0 Krycie ChildView (błąd biblioteki, runda 35, 2).** GL: `ChildViewGL` to `Rectangle`
+  z rysowaniem przez `FrameTexture`, która nie dostaje krycia widoku (`_child_gl.py:172,223`);
+  CE: `ChildViewCE.update` nadpisuje `pixel_array` po interpolacji animacji
+  (`_child_ce.py:89`). Poprawka jak w `SceneView` CE (`scene_view.py:160–183`): własne
+  `view_opacity`, `set_opacity` i interpolacja krycia bez zmiany treści, zastosowane przy
+  przechwyceniu (CE) i rysowaniu tekstury (GL, pole `opacity` obrazu); prostokąt GL pozostaje
+  niewidoczny. Test w `manim-sceneview` dla CE i GL: `FadeIn` → krycie obszaru widoku
+  ≈0 / ≈0,5 / 1 na początku, w połowie i na końcu; `FadeOut` i `.animate.set_opacity(0.5)`;
+  dziecko krokuje także w trakcie zanikania.
+- `manim-sceneview/examples/slider_ce.py` i `slider_gl.py`: samodzielne pliki, jeden silnik
+  każdy, ten sam scenariusz. Gospodarz `Sliders(Scene)`: suwak = `ValueTracker` w `self.k`
+  (ustawiony przed utworzeniem widoków) + `NumberLine` + znacznik i `DecimalNumber`
+  z updaterami. Dwoje dzieci, zwykłe `Scene`, czytają `self.host.k.get_value()`
+  w updaterach (np. `Wave` — sinus z parametrem k przez `always_redraw`; `Spinner` — obrót
+  o kąt zależny tylko od k); dziecko kończy się długim `wait` i zamyka je koniec renderu
+  gospodarza. Widoki jako mobjecty: `Group(...).arrange`, `FadeIn`, `animate.scale/shift`
+  w trakcie zmiany suwaka. Jedno `play(self.k.animate.set_value(...))` steruje oboma dziećmi.
+- Druga para scen (runda 35, 1): `Source(Scene)` — samodzielna, skończona animacja bez
+  `self.host` (np. kropka jedzie wzdłuż odcinka przez 4 s, krótki klip 480p); `Scrub(Scene)`
+  — `SceneView` tego klipu, `pause()` i updater `seek(k · czas)` z suwaka, ustalony zakres
+  i czas przewijania — suwak przewija klip także wstecz (ChildView tylko do przodu; cofanie
+  dekoduje od początku pliku, bez nowego cache). Komendy w docstringu (runda 35, 7): CE
+  `manim render -ql slider_ce.py Source` → `media/videos/slider_ce/480p15/Source.mp4`; GL
+  `manimgl slider_gl.py Source -w -l` → `videos/Source.mp4`; ścieżki względem katalogu
+  uruchomienia, kolejność Source → Scrub.
+- `manim-cue/examples/embed.py`: ten sam pomysł jako deck `Embed(Slide)` dla obu silników
+  (przełącznik `MANIM` jak `examples/demo.py`), z `next_slide` między ruchami suwaka
+  i notatkami; dzieci zdefiniowane w pliku (bez importu z przykładów manim-sceneview).
+- README obu: sekcja/odnośnik do przykładów z komendami renderu; README manim-cue „Embed
+  scenes in slides” wskazuje `examples/embed.py`.
+
+**Kryteria 8 (runda 35, 6):** (a) render każdego przykładu w CE i GL kończy się kodem 0 —
+test smoke w każdym repo (GL ze znacznikiem jak istniejące testy renderu GPU); (b) reakcja na
+suwak: przy nieruchomych ramkach i dwóch ustalonych k obszary **obu** dzieci różnią się
+osobno; (c) `Scrub`: po cofnięciu suwaka do s klatka widoku równa klatce `Source` w czasie
+s · czas (±1 klatka); (d) deck `Embed`: liczba slajdów i treść po obu stronach `next_slide`
+w CE i GL; (e) test 8.0. (b)–(d) jako testy albo jednorazowe sprawdzenie Claude z wynikiem
+w raporcie. **Budżet:** 4 h (przykłady 3, krycie 1), stop 8 h.
+
+**8.1 Poprawka GL `wait` (runda 35, 3).** Licznik animacji ma odpowiadać faktycznie
+zapisanym segmentom: sprawdzić `wait(0)`, `wait_until` spełnione od razu i `skip_animations`
+(manimgl 1.7.2 `scene.py:471,519,527,599`), liczyć `wait` tylko gdy segment powstaje
+(spójnie z `play`). Test renderu GL zamiast samego licznika: `play; wait; next_slide; play`
+→ 2 slajdy o długościach play+wait i play (klatki), także z `wait(0)`.
+
+**9. Domknięcie wydania z GitHuba (runda 35, 4–5).** Pełne `pytest -m ""` w `manim-cue`
+(bez pominiętych wymaganych testów GPU) i `uv run pytest` w `manim-sceneview`; `REPORT-11d.md`
+zaktualizowany do wydania z GitHuba. Wydanie przypięte, nie ruchome: **po zgodzie
+prelegenta** (1) push `manim-sceneview` `main` i tag `v0.1.0`; (2) w `manim-cue` zależność
+`manim-sceneview[ce,gl] @ git+…manim-sceneview@v0.1.0`, `uv lock`; (3) smoke
+`uv tool install --python 3.13` z lokalnego `git+file://…manim-cue@develop` w świeżym
+środowisku: `--help`, `render` Demo CE i GL, `render` `examples/embed.py`, `present Demo`
+w oknie do końca z kodem 0; (4) commit, push `develop`, merge do `main`, push, tag `v0.1.0`;
+(5) smoke `uv tool install` z GitHuba `@v0.1.0`. README obu: instalacja wydania `@v0.1.0`
+i bieżącego `main` rozróżnione. **Budżet:** 2 h.
+
 **Budżet (runda 34):** 6 h, stop 12 h.
 
 **Faza 11 razem (runda 34): 46 h (11-0 1, 11a 12, 11b 7, 11c 20, 11d 6), stop 92 h**;

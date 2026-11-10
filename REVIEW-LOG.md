@@ -2700,3 +2700,43 @@ na dwa repozytoria (klon `../manim-sceneview`, źródło `path` w rozwoju, usuwa
 **Zmiany:** SPEC.md (D50–D52), PLAN.md (stan, faza 11), CLAUDE.md (priorytet).
 
 **Werdykt:** wykonalny etapami po poprawkach; 11a i bramka 11c-G mogą ruszyć.
+
+## Runda 35 — codex, 2026-11-10: wydanie z GitHuba, poprawki forka i przykłady (11d, punkty 8–9)
+
+**Przedmiot:** decyzja prelegenta 2026-11-08 (PyPI wstrzymane, wydanie z GitHuba: zależność
+git `manim-sceneview@main`, `allow-direct-references`, bez `tool.uv.sources`), dwie poprawki
+forka (GL `wait` jako animacja, pliki `uncached_*` CE bez ponownego użycia) i nowy kontrakt
+przykładów z suwakiem (decyzja prelegenta 2026-11-10). `codex exec -s read-only`; brak krycia
+w rysowaniu `ChildViewGL` i nadpisywanie `pixel_array` w `ChildViewCE.update` potwierdzone
+przez Claude w kodzie.
+
+**Ustalenia (8; 2 blokujące) i rozstrzygnięcia — wszystkie przyjęte:**
+
+1. **[BLOKUJĄCE] Klip dla `Scrub` z dziecka czytającego `self.host`** — samodzielny render nie
+   ma gospodarza. Przyjęto: osobna samodzielna scena `Source` ze skończoną animacją.
+2. **[BLOKUJĄCE] `FadeIn` na ChildView nie działa w GL** (krycie nie trafia do tekstury).
+   Claude: w CE też — `update` nadpisuje `pixel_array` po interpolacji. Przyjęto: poprawka
+   biblioteki 8.0 wzorem `SceneView` CE (`view_opacity`) z testem w obu silnikach.
+3. **[ISTOTNE] GL `wait` nie zawsze tworzy segment** (`wait(0)`, `skip_animations`), test
+   sprawdza tylko licznik. Przyjęto: 8.1 — liczyć `wait` spójnie z faktycznymi segmentami,
+   test renderu z granicami slajdów. Mapowanie plików przez `glob` (upstream) bez zmian.
+4. **[ISTOTNE] Smoke lokalnego cue nie sprawdza lokalnego sceneview.** Przyjęto: najpierw tag
+   sceneview, cue zależy od tagu, smoke na tym źródle.
+5. **[ISTOTNE] `@main` w `METADATA` czyni wydanie ruchomym.** Przyjęto: `@v0.1.0`
+   w zależności, kolejność tag sceneview → lock → smoke → tag cue; README rozróżnia wydanie
+   i `main`.
+6. **[ISTOTNE] Kryteria obrazu za słabe.** Przyjęto: nieruchome ramki, dwa k, osobno oba
+   dzieci; `Scrub` względem klatki `Source` w zadanym czasie; deck — liczba slajdów i treść.
+7. **[DROBNE] Komendy i ścieżki GL/CE.** Przyjęto: CE `-ql` → `media/videos/<plik>/480p15/`,
+   GL `-w -l` → `videos/`.
+8. **[DROBNE] Budżet.** Przyjęto: 8 — 4 h (stop 8 h), 9 — osobno 2 h.
+
+**Potwierdzone bez zastrzeżeń:** hatchling bez `allow-direct-references` odrzuca referencję
+URL; extras `[ce,gl]` zachowane w `METADATA`; poprawka `uncached_*` zasadna (nazwa z numeru
+animacji powtarza się między renderami) i nie psuje cache zwykłych slajdów; host istnieje
+przed `construct` dziecka, `always_update_mobjects` w obu adapterach, koniec gospodarza
+zamyka greenlet; upstream manim-slides 5.7.0 nie liczy GL `wait`.
+
+**Zmiany:** PLAN.md (11d: punkty 8, 8.0, 8.1, 9).
+
+**Werdykt:** po poprawkach kontrakt gotowy do implementacji (codex).
