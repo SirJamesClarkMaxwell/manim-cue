@@ -551,6 +551,40 @@ class TestSlide:
                 self.play(FadeIn(dot))
                 assert self._current_animation == 2
 
+    def test_uncached_partial_files_are_not_reused(self) -> None:
+        import av
+
+        with tmp_cwd():
+            for color, channel in ((BLUE, 2), ("#FF0000", 0)):
+
+                class Uncached(CESlide):
+                    def construct(self) -> None:
+                        # Like ChildView: caching off only while animations play.
+                        config.disable_caching = True
+                        try:
+                            self.play(FadeIn(Square(color=color, fill_opacity=1)))
+                        finally:
+                            config.disable_caching = False
+
+                init_slide(Uncached).render()
+                slides = PresentationConfig.from_file(Path("slides/Uncached.json"))
+                with av.open(str(slides.slides[0].file)) as container:
+                    *_, frame = container.decode(video=0)
+                image = frame.to_ndarray(format="rgb24")
+                center = image[image.shape[0] // 2, image.shape[1] // 2]
+                assert center.argmax() == channel, center
+
+    def test_gl_wait_counts_as_animation(self) -> None:
+        @assert_constructs
+        class _(GLSlide):
+            def construct(self) -> None:
+                assert self._current_animation == 0
+                self.wait(0.1)
+                assert self._current_animation == 1
+                self.next_slide()
+                self.wait_until(lambda: True, max_time=0.1)
+                assert self._current_animation == 2
+
     def test_wait_time_between_slides(self) -> None:
         @assert_constructs
         class _(CESlide):

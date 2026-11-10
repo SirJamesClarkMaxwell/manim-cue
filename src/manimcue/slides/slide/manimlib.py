@@ -62,6 +62,17 @@ class Slide(BaseSlide, Scene):
     def _start_at_animation_number(self) -> int | None:
         return self.start_at_animation_number
 
+    def wait(self, *args: Any, **kwargs: Any) -> None:
+        """
+        Overload 'self.wait' and increment animation count.
+
+        manim-cue: ManimGL's wait does not go through 'self.play', but it still
+        writes its own partial movie file, so it must count as an animation.
+        Without this, slides after a wait use the wrong files.
+        """
+        super().wait(*args, **kwargs)
+        self._current_animation += 1
+
     def run(self, *args: Any, **kwargs: Any) -> None:
         """MANIMGL renderer."""
         super().run(*args, **kwargs)

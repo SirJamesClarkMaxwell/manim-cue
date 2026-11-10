@@ -657,12 +657,19 @@ class BaseSlide:
             dst_file = scene_files_folder / file.name
             rev_file = scene_files_folder / f"{file.stem}_reversed{file.suffix}"
 
+            # manim-cue: Manim CE names partial files 'uncached_00000' etc. when
+            # caching is off for an animation; such names do not identify the
+            # content, so a slide built from them must never be reused.
+            reuse = use_cache and not any(
+                Path(f).stem.startswith("uncached_") for f in slide_files
+            )
+
             # We only concat animations if it was not present
-            if not use_cache or not dst_file.exists():
+            if not reuse or not dst_file.exists():
                 concatenate_video_files(slide_files, dst_file)
 
             # We only reverse video if it was not present and not a static image
-            if not use_cache or not rev_file.exists():
+            if not reuse or not rev_file.exists():
                 if skip_reversing or pre_slide_config.type == SlideType.Image:
                     rev_file = dst_file
                 else:
