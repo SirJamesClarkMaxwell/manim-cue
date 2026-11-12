@@ -27,7 +27,7 @@ classifiers = [
 dependencies = [
     # SceneView i ChildView (D51): osobny pakiet z GitHuba (PyPI wstrzymane 2026-11-08).
     # Przy powrocie na PyPI: "manim-sceneview[ce,gl]>=0.1,<0.2" i bez allow-direct-references.
-    "manim-sceneview[ce,gl] @ git+https://github.com/SirJamesClarkMaxwell/manim-sceneview@main",
+    "manim-sceneview[ce,gl] @ git+https://github.com/SirJamesClarkMaxwell/manim-sceneview@v0.1.0",
     "manimgl>=1.7.2",
     # manimgl -> pydub -> audioop, a audioop wypadl ze stdlib w Pythonie 3.13 (PEP 594).
     # Bez tego backportu import manimlib pada na ModuleNotFoundError: No module named 'audioop'.

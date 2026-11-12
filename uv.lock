@@ -951,7 +951,7 @@ requires-dist = [
     { name = "jinja2", specifier = ">=3.1.2" },
     { name = "lxml", specifier = ">=4.9.2" },
     { name = "manim", specifier = ">=0.22,<0.23" },
-    { name = "manim-sceneview", extras = ["ce", "gl"], git = "https://github.com/SirJamesClarkMaxwell/manim-sceneview?rev=main" },
+    { name = "manim-sceneview", extras = ["ce", "gl"], git = "https://github.com/SirJamesClarkMaxwell/manim-sceneview?rev=v0.1.0" },
     { name = "manimgl", specifier = ">=1.7.2" },
     { name = "numpy", specifier = ">=1.19" },
     { name = "pillow", specifier = ">=9.5.0,<13" },
@@ -977,7 +977,7 @@ dev = [
 [[package]]
 name = "manim-sceneview"
 version = "0.1.0"
-source = { git = "https://github.com/SirJamesClarkMaxwell/manim-sceneview?rev=main#d7f5c2a6f56217e284f6473836e56d9f996986ac" }
+source = { git = "https://github.com/SirJamesClarkMaxwell/manim-sceneview?rev=v0.1.0#92d5fd35c46f5c984c04743ca66daecf64cd5287" }
 dependencies = [
     { name = "av" },
     { name = "greenlet" },

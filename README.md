@@ -21,12 +21,14 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and git. 
 `manim-cue` command together with Python 3.13, Manim CE 0.22, manimgl 1.7 and manim-sceneview:
 
 ```bash
-uv tool install --python 3.13 git+https://github.com/SirJamesClarkMaxwell/manim-cue
+uv tool install --python 3.13 git+https://github.com/SirJamesClarkMaxwell/manim-cue@v0.1.0
 manim-cue --help
 ```
 
-Update later with `uv tool upgrade manim-cue`. Without uv, install into a Python 3.13
-virtual environment with `pip install git+https://github.com/SirJamesClarkMaxwell/manim-cue`.
+That is the 0.1.0 release. For the current development state on `main` instead, drop the
+`@v0.1.0`: `uv tool install --python 3.13 git+https://github.com/SirJamesClarkMaxwell/manim-cue`
+(update it later with `uv tool upgrade manim-cue`). Without uv, install into a Python 3.13
+virtual environment with `pip install git+https://github.com/SirJamesClarkMaxwell/manim-cue@v0.1.0`.
 
 Requirements:
 
